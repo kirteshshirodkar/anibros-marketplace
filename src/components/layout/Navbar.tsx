@@ -80,6 +80,16 @@ export default function Navbar() {
             Products
           </Link>
 
+          {!loading && user?.role === "CUSTOMER" && (
+            <Link
+              href="/cart"
+              className="flex items-center gap-2 text-sm font-medium text-[#66645D] transition-colors hover:text-[#A88757]"
+            >
+              <ShoppingBag size={17} />
+              Cart
+            </Link>
+          )}
+
           {loading ? (
             <span className="text-sm text-[#aaa89f]">Loading...</span>
           ) : user ? (
@@ -162,6 +172,17 @@ export default function Navbar() {
             >
               Products
             </Link>
+
+            {!loading && user?.role === "CUSTOMER" && (
+              <Link
+                href="/cart"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex items-center gap-2 text-sm font-medium text-[#66645D] hover:text-[#A88757]"
+              >
+                <ShoppingBag size={17} />
+                Cart
+              </Link>
+            )}
 
             {loading ? (
               <span className="text-sm text-[#aaa89f]">Loading...</span>

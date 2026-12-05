@@ -2,6 +2,8 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
+
 import type {
   ProductDetails,
   ProductVariant,
@@ -11,12 +13,22 @@ interface ProductPurchasePanelProps {
   product: ProductDetails;
 }
 
+interface AddToCartResponse {
+  success: boolean;
+  message?: string;
+}
+
 export default function ProductPurchasePanel({
   product,
 }: ProductPurchasePanelProps) {
   const [selectedVariantId, setSelectedVariantId] = useState("");
   const [quantity, setQuantity] = useState(1);
   const [message, setMessage] = useState("");
+  const [messageType, setMessageType] = useState<
+    "success" | "error" | ""
+  >("");
+  const [isAdding, setIsAdding] = useState(false);
+  const [addedToCart, setAddedToCart] = useState(false);
 
   const selectedVariant: ProductVariant | undefined =
     product.variants.find(
@@ -32,6 +44,7 @@ export default function ProductPurchasePanel({
     : product.stock;
 
   const requiresVariant = product.variants.length > 0;
+
   const canPurchase =
     availableStock > 0 &&
     (!requiresVariant || Boolean(selectedVariant));
@@ -52,11 +65,15 @@ export default function ProductPurchasePanel({
     setSelectedVariantId(value);
     setQuantity(1);
     setMessage("");
+    setMessageType("");
+    setAddedToCart(false);
   }
 
   function decreaseQuantity() {
     setQuantity((current) => Math.max(1, current - 1));
     setMessage("");
+    setMessageType("");
+    setAddedToCart(false);
   }
 
   function increaseQuantity() {
@@ -64,21 +81,69 @@ export default function ProductPurchasePanel({
       Math.min(availableStock, current + 1)
     );
     setMessage("");
+    setMessageType("");
+    setAddedToCart(false);
   }
 
-  function handleAddToCart() {
-    if (!canPurchase) {
+  async function handleAddToCart() {
+    if (!canPurchase || isAdding) {
       return;
     }
 
     if (quantity > availableStock) {
       setMessage("Requested quantity is not available.");
+      setMessageType("error");
       return;
     }
 
-    setMessage(
-      "Your selection is ready. Cart functionality will be connected in the next step."
-    );
+    try {
+      setIsAdding(true);
+      setMessage("");
+      setMessageType("");
+      setAddedToCart(false);
+
+      const response = await fetch("/api/cart", {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          productId: product.id,
+          ...(selectedVariantId
+            ? { variantId: selectedVariantId }
+            : {}),
+          quantity,
+        }),
+      });
+
+      const data: AddToCartResponse = await response.json();
+
+      if (!response.ok || !data.success) {
+        if (response.status === 401) {
+          throw new Error(
+            "Please log in as a customer to add products to your cart."
+          );
+        }
+
+        throw new Error(
+          data.message || "Unable to add product to cart."
+        );
+      }
+
+      setMessage("Product added to your cart successfully!");
+      setMessageType("success");
+      setAddedToCart(true);
+    } catch (error) {
+      setMessage(
+        error instanceof Error
+          ? error.message
+          : "Something went wrong. Please try again."
+      );
+      setMessageType("error");
+    } finally {
+      setIsAdding(false);
+    }
   }
 
   return (
@@ -119,6 +184,7 @@ export default function ProductPurchasePanel({
           <select
             id="product-variant"
             value={selectedVariantId}
+            disabled={isAdding}
             onChange={(event) =>
               handleVariantChange(event.target.value)
             }
@@ -150,13 +216,17 @@ export default function ProductPurchasePanel({
       <div className="mt-5 flex items-center gap-2">
         <span
           className={`h-2.5 w-2.5 rounded-full ${
-            availableStock > 0 ? "bg-[#75836A]" : "bg-[#A45E50]"
+            availableStock > 0
+              ? "bg-[#75836A]"
+              : "bg-[#A45E50]"
           }`}
         />
 
         <span
           className={`text-sm font-medium ${
-            availableStock > 0 ? "text-[#75836A]" : "text-[#A45E50]"
+            availableStock > 0
+              ? "text-[#75836A]"
+              : "text-[#A45E50]"
           }`}
         >
           {availableStock > 0
@@ -175,7 +245,7 @@ export default function ProductPurchasePanel({
           <button
             type="button"
             onClick={decreaseQuantity}
-            disabled={quantity <= 1}
+            disabled={quantity <= 1 || isAdding}
             aria-label="Decrease quantity"
             className="
               flex h-9 w-9 items-center justify-center rounded-lg
@@ -198,7 +268,11 @@ export default function ProductPurchasePanel({
           <button
             type="button"
             onClick={increaseQuantity}
-            disabled={!canPurchase || quantity >= availableStock}
+            disabled={
+              !canPurchase ||
+              quantity >= availableStock ||
+              isAdding
+            }
             aria-label="Increase quantity"
             className="
               flex h-9 w-9 items-center justify-center rounded-lg
@@ -228,7 +302,7 @@ export default function ProductPurchasePanel({
       <button
         type="button"
         onClick={handleAddToCart}
-        disabled={!canPurchase}
+        disabled={!canPurchase || isAdding}
         className="
           mt-6 w-full rounded-xl bg-[#292923] px-5 py-4
           text-sm font-semibold tracking-wide text-[#F5F1E8]
@@ -240,20 +314,37 @@ export default function ProductPurchasePanel({
           disabled:hover:bg-[#292923]
         "
       >
-        {!canPurchase
-          ? availableStock <= 0
-            ? "Out of Stock"
-            : "Select an Option"
-          : "Add to Cart"}
+        {isAdding
+          ? "Adding to Cart..."
+          : !canPurchase
+            ? availableStock <= 0
+              ? "Out of Stock"
+              : "Select an Option"
+            : "Add to Cart"}
       </button>
 
+      {/* Success / Error Message */}
       {message && (
-        <p
+        <div
           role="status"
-          className="mt-4 rounded-xl border border-[#DCCDB9] bg-[#EFE8DC] p-3 text-sm leading-6 text-[#777166]"
+          aria-live="polite"
+          className={`mt-4 rounded-xl border p-3 text-sm leading-6 ${
+            messageType === "success"
+              ? "border-[#C7D2BE] bg-[#E9EEE4] text-[#53664A]"
+              : "border-[#E5C7C0] bg-[#F7EAE7] text-[#A45E50]"
+          }`}
         >
-          {message}
-        </p>
+          <p>{message}</p>
+
+          {addedToCart && (
+            <Link
+              href="/cart"
+              className="mt-2 inline-block font-bold underline underline-offset-4 transition hover:text-[#292923]"
+            >
+              View Cart →
+            </Link>
+          )}
+        </div>
       )}
     </div>
   );
