@@ -1,0 +1,18 @@
+import { z } from "zod";
+
+export const updateProfileSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(2, "Name must contain at least 2 characters.")
+    .max(100, "Name cannot exceed 100 characters."),
+
+  email: z
+    .string()
+    .trim()
+    .email("Please enter a valid email address.")
+    .max(255)
+    .transform((value) => value.toLowerCase()),
+});
+
+export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;

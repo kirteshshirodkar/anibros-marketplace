@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import { MapPin, Plus, ShoppingBag, Truck } from "lucide-react";
@@ -28,6 +29,9 @@ export default function CheckoutPage() {
 
   const [error, setError] = useState("");
   const [addressMessage, setAddressMessage] = useState("");
+
+  const router = useRouter();
+  const [isPlacingOrder, setIsPlacingOrder] = useState(false);
 
   useEffect(() => {
     async function loadCheckoutData() {
@@ -135,6 +139,51 @@ export default function CheckoutPage() {
     }
   }
 
+  async function handlePlaceOrder() {
+    if (!selectedAddressId || isPlacingOrder) {
+      return;
+    }
+
+    if (cart?.items.some((item) => !item.isAvailable)) {
+      setError(
+        "Please remove or update unavailable products before placing your order.",
+      );
+      return;
+    }
+
+    try {
+      setIsPlacingOrder(true);
+      setError("");
+
+      const response = await fetch("/api/orders", {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          addressId: selectedAddressId,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok || !data.success || !data.order?.id) {
+        throw new Error(data.message || "Unable to place your order.");
+      }
+
+      router.push(`/orders/${data.order.id}`);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Unable to place your order. Please try again.",
+      );
+    } finally {
+      setIsPlacingOrder(false);
+    }
+  }
+
   if (loading) {
     return (
       <div className="flex min-h-[50vh] items-center justify-center">
@@ -189,6 +238,9 @@ export default function CheckoutPage() {
   );
 
   const hasUnavailableItems = cart.items.some((item) => !item.isAvailable);
+
+  const canProceed =
+    Boolean(selectedAddress) && !hasUnavailableItems && cart.items.length > 0;
 
   return (
     <div className="mx-auto max-w-7xl px-5 py-10 sm:px-6 lg:px-8">
@@ -469,10 +521,11 @@ export default function CheckoutPage() {
 
             <button
               type="button"
-              disabled
-              className="mt-7 w-full cursor-not-allowed rounded-xl bg-[#292923] px-5 py-4 text-sm font-semibold text-white opacity-60"
+              onClick={handlePlaceOrder}
+              disabled={!canProceed || isPlacingOrder}
+              className="mt-7 w-full rounded-xl bg-[#292923] px-5 py-4 text-sm font-semibold text-white transition hover:bg-[#3A3931] disabled:cursor-not-allowed disabled:opacity-50"
             >
-              Place Order
+              {isPlacingOrder ? "Placing Order..." : "Place Order"}
             </button>
 
             {!selectedAddress && (
@@ -486,11 +539,6 @@ export default function CheckoutPage() {
                 Remove or update unavailable items before placing your order.
               </p>
             )}
-
-            <p className="mt-4 text-center text-xs leading-5 text-[#8C887F]">
-              Order placement will be enabled after the order creation API is
-              connected.
-            </p>
 
             <Link
               href="/cart"
