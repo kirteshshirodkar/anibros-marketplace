@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, Package } from "lucide-react";
+import { LayoutDashboard, Package, MapPin } from "lucide-react";
 
 const navigationItems = [
   {
@@ -14,6 +14,11 @@ const navigationItems = [
     label: "My Orders",
     href: "/account/orders",
     icon: Package,
+  },
+  {
+    label: "My Addresses",
+    href: "/account/addresses",
+    icon: MapPin,
   },
 ];
 
