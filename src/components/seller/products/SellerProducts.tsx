@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
@@ -6,7 +7,6 @@ import {
   AlertCircle,
   ArrowLeft,
   Loader2,
-  Package,
   Plus,
   RefreshCw,
 } from "lucide-react";
@@ -15,6 +15,7 @@ import ProductStats from "./ProductStats";
 import ProductToolbar from "./ProductToolbar";
 import ProductTable from "./ProductTable";
 import ProductPagination from "./ProductPagination";
+import ProductForm, { type ProductFormData } from "./ProductForm";
 
 import type {
   SellerCategory,
@@ -45,6 +46,7 @@ export default function SellerProducts() {
   const [stats, setStats] = useState(emptyStats);
   const [pagination, setPagination] = useState(emptyPagination);
 
+  // Filters
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [categoryId, setCategoryId] = useState("");
@@ -53,17 +55,21 @@ export default function SellerProducts() {
   const [limit, setLimit] = useState(10);
   const [page, setPage] = useState(1);
 
+  // Loading and errors
   const [loading, setLoading] = useState(true);
   const [categoryLoading, setCategoryLoading] = useState(true);
+  const [formLoading, setFormLoading] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+
   const [error, setError] = useState("");
   const [categoryError, setCategoryError] = useState("");
 
-  // These states will be connected to the product form/dialog next.
-  const [editingProduct, setEditingProduct] = useState<SellerProduct | null>(
-    null,
-  );
+  // Product form
+  const [editingProduct, setEditingProduct] =
+    useState<SellerProduct | null>(null);
   const [showProductForm, setShowProductForm] = useState(false);
 
+  // Debounce search
   useEffect(() => {
     const timer = setTimeout(() => {
       setDebouncedSearch(search.trim());
@@ -72,6 +78,7 @@ export default function SellerProducts() {
     return () => clearTimeout(timer);
   }, [search]);
 
+  // Fetch categories
   const fetchCategories = useCallback(async () => {
     setCategoryLoading(true);
     setCategoryError("");
@@ -91,13 +98,16 @@ export default function SellerProducts() {
       setCategories(result.categories ?? []);
     } catch (err) {
       setCategoryError(
-        err instanceof Error ? err.message : "Unable to load categories",
+        err instanceof Error
+          ? err.message
+          : "Unable to load categories"
       );
     } finally {
       setCategoryLoading(false);
     }
   }, []);
 
+  // Fetch seller products
   const fetchProducts = useCallback(async () => {
     setLoading(true);
     setError("");
@@ -126,7 +136,7 @@ export default function SellerProducts() {
         {
           credentials: "include",
           cache: "no-store",
-        },
+        }
       );
 
       const result = await response.json();
@@ -139,7 +149,11 @@ export default function SellerProducts() {
       setPagination(result.pagination ?? emptyPagination);
       setStats(result.stats ?? emptyStats);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to load products");
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Unable to load products"
+      );
       setProducts([]);
     } finally {
       setLoading(false);
@@ -154,7 +168,11 @@ export default function SellerProducts() {
     fetchProducts();
   }, [fetchProducts]);
 
-  function handleFilterChange(setter: (value: string) => void, value: string) {
+  // Filter handlers
+  function handleFilterChange(
+    setter: (value: string) => void,
+    value: string
+  ) {
     setter(value);
     setPage(1);
   }
@@ -164,24 +182,110 @@ export default function SellerProducts() {
     setPage(1);
   }
 
+  // Open create form
   function handleAddProduct() {
     setEditingProduct(null);
     setShowProductForm(true);
   }
 
-  function handleEditProduct(product: SellerProduct) {
-    setEditingProduct(product);
-    setShowProductForm(true);
+  // Fetch fresh product data and open edit form
+  async function handleEditProduct(product: SellerProduct) {
+    setFormLoading(true);
+    setError("");
+
+    try {
+      const response = await fetch(
+        `/api/seller/products/${product.id}`,
+        {
+          method: "GET",
+          credentials: "include",
+          cache: "no-store",
+        }
+      );
+
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        throw new Error(
+          result.message || "Unable to load product details"
+        );
+      }
+
+      if (!result.product) {
+        throw new Error("Product details were not returned by the server");
+      }
+
+      setEditingProduct(result.product);
+      setShowProductForm(true);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Unable to load product details"
+      );
+    } finally {
+      setFormLoading(false);
+    }
   }
 
+  // Close form
   function handleCloseProductForm() {
+    if (isSaving) return;
+
     setShowProductForm(false);
     setEditingProduct(null);
+  }
+
+  // Create or update product
+  async function handleSubmitProduct(data: ProductFormData) {
+    setIsSaving(true);
+
+    try {
+      const isEditing = Boolean(editingProduct);
+
+      const url = isEditing
+        ? `/api/seller/products/${editingProduct!.id}`
+        : "/api/seller/products";
+
+      const response = await fetch(url, {
+        method: isEditing ? "PATCH" : "POST",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(data),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        throw new Error(
+          result.message ||
+            `Unable to ${isEditing ? "update" : "create"} product`
+        );
+      }
+
+      // Close the form after a successful save.
+      setShowProductForm(false);
+      setEditingProduct(null);
+
+      // Refresh products, pagination and statistics.
+      await fetchProducts();
+    } catch (err) {
+      throw new Error(
+        err instanceof Error
+          ? err.message
+          : "Unable to save product. Please try again."
+      );
+    } finally {
+      setIsSaving(false);
+    }
   }
 
   return (
     <main className="min-h-screen bg-[#F3F0E8] px-4 py-8 text-[#292923] sm:px-6 lg:px-8">
       <div className="mx-auto max-w-7xl space-y-7">
+
         {/* Page header */}
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
@@ -209,7 +313,8 @@ export default function SellerProducts() {
           <button
             type="button"
             onClick={handleAddProduct}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#B69A70] px-5 py-3 text-sm font-semibold text-white shadow-md transition hover:bg-[#a88b61]"
+            disabled={categoryLoading || categories.length === 0}
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#B69A70] px-5 py-3 text-sm font-semibold text-white shadow-md transition hover:bg-[#a88b61] disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Plus size={18} />
             Add Product
@@ -220,9 +325,17 @@ export default function SellerProducts() {
         <ProductStats stats={stats} />
 
         {/* Category loading/error notice */}
+        {categoryLoading && (
+          <div className="flex items-center gap-2 text-sm text-[#777368]">
+            <Loader2 size={16} className="animate-spin" />
+            Loading categories...
+          </div>
+        )}
+
         {categoryError && (
           <div className="flex items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
             <span>{categoryError}</span>
+
             <button
               type="button"
               onClick={fetchCategories}
@@ -233,6 +346,14 @@ export default function SellerProducts() {
           </div>
         )}
 
+        {!categoryLoading &&
+          !categoryError &&
+          categories.length === 0 && (
+            <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+              No categories are available. Add categories before creating products.
+            </div>
+          )}
+
         {/* Filters */}
         <ProductToolbar
           search={search}
@@ -241,10 +362,18 @@ export default function SellerProducts() {
           sort={sort}
           limit={limit}
           categories={categories}
-          onSearchChange={(value) => handleFilterChange(setSearch, value)}
-          onCategoryChange={(value) => handleFilterChange(setCategoryId, value)}
-          onStatusChange={(value) => handleFilterChange(setStatus, value)}
-          onSortChange={(value) => handleFilterChange(setSort, value)}
+          onSearchChange={(value) =>
+            handleFilterChange(setSearch, value)
+          }
+          onCategoryChange={(value) =>
+            handleFilterChange(setCategoryId, value)
+          }
+          onStatusChange={(value) =>
+            handleFilterChange(setStatus, value)
+          }
+          onSortChange={(value) =>
+            handleFilterChange(setSort, value)
+          }
           onLimitChange={handleLimitChange}
           onAddProduct={handleAddProduct}
         />
@@ -254,6 +383,7 @@ export default function SellerProducts() {
           <div className="flex items-center justify-between">
             <div>
               <h2 className="text-lg font-semibold">Your Products</h2>
+
               <p className="mt-1 text-xs text-[#777368]">
                 {pagination.totalProducts} products matching your filters
               </p>
@@ -265,7 +395,10 @@ export default function SellerProducts() {
               disabled={loading}
               className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-[#777368] transition hover:bg-[#EAE7DF] hover:text-[#8B704B] disabled:opacity-50"
             >
-              <RefreshCw size={15} className={loading ? "animate-spin" : ""} />
+              <RefreshCw
+                size={15}
+                className={loading ? "animate-spin" : ""}
+              />
               Refresh
             </button>
           </div>
@@ -289,8 +422,13 @@ export default function SellerProducts() {
 
           {loading ? (
             <div className="flex min-h-64 flex-col items-center justify-center gap-3 rounded-2xl border border-white/60 bg-[#EAE7DF] shadow-[5px_5px_14px_#d8d5ce,-5px_-5px_14px_#ffffff]">
-              <Loader2 size={30} className="animate-spin text-[#B69A70]" />
-              <p className="text-sm text-[#777368]">Loading your products...</p>
+              <Loader2
+                size={30}
+                className="animate-spin text-[#B69A70]"
+              />
+              <p className="text-sm text-[#777368]">
+                Loading your products...
+              </p>
             </div>
           ) : !error ? (
             <>
@@ -298,7 +436,7 @@ export default function SellerProducts() {
                 products={products}
                 onEdit={handleEditProduct}
                 onDelete={(product) => {
-                  // Delete/archive dialog will be connected in the next step.
+                  // Archive dialog will be connected in the next step.
                   console.log("Archive product:", product.id);
                 }}
               />
@@ -310,22 +448,33 @@ export default function SellerProducts() {
             </>
           ) : null}
         </section>
-
-        {/* Form integration comes in the next step. */}
-        {showProductForm && (
-          <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
-            Product form is the next component we'll connect.
-            {editingProduct && ` Editing: ${editingProduct.name}`}
-            <button
-              type="button"
-              onClick={handleCloseProductForm}
-              className="ml-3 font-semibold underline"
-            >
-              Close
-            </button>
-          </div>
-        )}
       </div>
+
+      {/* Edit product loading overlay */}
+      {formLoading && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm">
+          <div className="flex items-center gap-3 rounded-2xl bg-[#F3F0E8] px-6 py-5 shadow-xl">
+            <Loader2
+              size={22}
+              className="animate-spin text-[#B69A70]"
+            />
+            <span className="text-sm font-medium text-[#49483F]">
+              Loading product details...
+            </span>
+          </div>
+        </div>
+      )}
+
+      {/* Create/Edit Product Form */}
+      {showProductForm && (
+        <ProductForm
+          categories={categories}
+          product={editingProduct}
+          isSaving={isSaving}
+          onClose={handleCloseProductForm}
+          onSubmit={handleSubmitProduct}
+        />
+      )}
     </main>
   );
 }
