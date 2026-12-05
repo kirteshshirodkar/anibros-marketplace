@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import type { Address } from "@/types/address";
 import { Save, X } from "lucide-react";
 
-export interface AddressFormData {
+export interface AddressFormData extends Record<string, string | boolean> {
   fullName: string;
   phone: string;
   line1: string;
