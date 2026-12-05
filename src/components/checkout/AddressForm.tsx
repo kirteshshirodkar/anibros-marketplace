@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -22,6 +21,7 @@ interface AddressFormProps {
   onSubmit: (data: AddressFormData) => Promise<void>;
   onCancel?: () => void;
   isSubmitting?: boolean;
+  isSaving?: boolean;
   submitLabel?: string;
 }
 
@@ -42,8 +42,10 @@ export default function AddressForm({
   onSubmit,
   onCancel,
   isSubmitting = false,
+  isSaving = false,
   submitLabel = "Save Address",
 }: AddressFormProps) {
+  const submitting = isSubmitting || isSaving;
   const [form, setForm] = useState<AddressFormData>(emptyForm);
   const [error, setError] = useState("");
 
@@ -69,7 +71,7 @@ export default function AddressForm({
 
   function updateField<K extends keyof AddressFormData>(
     field: K,
-    value: AddressFormData[K]
+    value: AddressFormData[K],
   ) {
     setForm((current) => ({
       ...current,
@@ -84,11 +86,7 @@ export default function AddressForm({
     try {
       await onSubmit(form);
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Unable to save address."
-      );
+      setError(err instanceof Error ? err.message : "Unable to save address.");
     }
   }
 
@@ -234,7 +232,7 @@ export default function AddressForm({
         </div>
       </div>
 
-      <label className="flex items-center gap-3 text-sm text-[#6F6B63]">
+      <label className="flex itnpm run buildems-center gap-3 text-sm text-[#6F6B63]">
         <input
           type="checkbox"
           checked={form.isDefault}
