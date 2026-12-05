@@ -1,7 +1,7 @@
 import { getCurrentUser } from "@/lib/auth/session";
 import { redirect } from "next/navigation";
 
-export default async function AdminLayout({
+export default async function CustomerLayout({
   children,
 }: {
   children: React.ReactNode;
@@ -9,10 +9,10 @@ export default async function AdminLayout({
   const user = await getCurrentUser();
 
   if (!user) {
-    redirect("/admin/login");
+    redirect("/customer/login");
   }
 
-  if (user.role !== "ADMIN") {
+  if (user.role !== "CUSTOMER") {
     redirect("/");
   }
 
