@@ -1,4 +1,3 @@
-
 export interface Product {
   id: string;
   name: string;
@@ -51,4 +50,45 @@ export interface ProductFiltersState {
   minPrice: string;
   maxPrice: string;
   sort: "newest" | "price_asc" | "price_desc";
+}
+
+export interface ProductDetailImage {
+  id: string;
+  url: string;
+  alt: string | null;
+  position: number;
+}
+
+export interface ProductVariant {
+  id: string;
+  name: string;
+  value: string;
+  price: string | null;
+  stock: number;
+}
+
+export interface ProductDetails {
+  id: string;
+  name: string;
+  slug: string;
+  description: string;
+  createdAt: string;
+  price: string;
+  stock: number;
+  category: {
+    name: string;
+    slug: string;
+  };
+  store: {
+    name: string;
+    slug: string;
+  };
+  images: ProductDetailImage[];
+  variants: ProductVariant[];
+}
+
+export interface ProductDetailResponse {
+  success: boolean;
+  product?: ProductDetails;
+  message?: string;
 }

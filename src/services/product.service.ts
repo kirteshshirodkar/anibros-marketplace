@@ -131,3 +131,77 @@ export async function getProducts(query: ProductQuery) {
     },
   };
 }
+
+
+export async function getProductBySlug(slug: string) {
+  const product = await prisma.product.findFirst({
+    where: {
+      slug,
+      status: "ACTIVE",
+      store: {
+        is: {
+          status: "ACTIVE",
+        },
+      },
+    },
+    select: {
+      id: true,
+      name: true,
+      slug: true,
+      description: true,
+      price: true,
+      stock: true,
+      createdAt: true,
+
+      category: {
+        select: {
+          name: true,
+          slug: true,
+        },
+      },
+
+      store: {
+        select: {
+          name: true,
+          slug: true,
+        },
+      },
+
+      images: {
+        orderBy: {
+          position: "asc",
+        },
+        select: {
+          id: true,
+          url: true,
+          alt: true,
+          position: true,
+        },
+      },
+
+      variants: {
+        select: {
+          id: true,
+          name: true,
+          value: true,
+          price: true,
+          stock: true,
+        },
+      },
+    },
+  });
+
+  if (!product) {
+    return null;
+  }
+
+  return {
+    ...product,
+    price: product.price.toString(),
+
+    variants: product.variants.map((variant) => ({
+      ...variant,
+      price: variant.price?.toString() ?? null,
+    })),
+  };
+}
