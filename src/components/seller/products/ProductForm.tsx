@@ -9,6 +9,8 @@ import {
   Package,
   Layers,
   Loader2,
+  ArrowUp,
+  ArrowDown,
 } from "lucide-react";
 
 import type {
@@ -212,6 +214,38 @@ export default function ProductForm({
 
   function removeImage(index: number) {
     setImages((previous) => previous.filter((_, i) => i !== index));
+  }
+
+  function moveImage(index: number, direction: "up" | "down") {
+    setImages((previous) => {
+      const newImages = [...previous];
+
+      const newIndex = direction === "up" ? index - 1 : index + 1;
+
+      if (newIndex < 0 || newIndex >= newImages.length) {
+        return previous;
+      }
+
+      [newImages[index], newImages[newIndex]] = [
+        newImages[newIndex],
+        newImages[index],
+      ];
+
+      return newImages;
+    });
+  }
+
+  function setMainImage(index: number) {
+    if (index === 0) return;
+
+    setImages((previous) => {
+      const newImages = [...previous];
+      const [selectedImage] = newImages.splice(index, 1);
+
+      newImages.unshift(selectedImage);
+
+      return newImages;
+    });
   }
 
   // Variant handlers
@@ -597,14 +631,25 @@ export default function ProductForm({
                   {images.map((image, index) => (
                     <div
                       key={`${image.publicId ?? image.url}-${index}`}
-                      className="overflow-hidden rounded-2xl border border-[#DCD8CE] bg-[#EAE7DF]"
+                      className={`overflow-hidden rounded-2xl border bg-[#EAE7DF] ${
+                        index === 0
+                          ? "border-[#B69A70] ring-2 ring-[#B69A70]/20"
+                          : "border-[#DCD8CE]"
+                      }`}
                     >
+                      {/* Image preview */}
                       <div className="relative aspect-square bg-white">
                         <img
                           src={image.url}
                           alt={image.alt || `Product image ${index + 1}`}
                           className="h-full w-full object-cover"
                         />
+
+                        {index === 0 && (
+                          <span className="absolute left-2 top-2 rounded-lg bg-[#292923] px-2.5 py-1 text-xs font-semibold text-white shadow">
+                            Main image
+                          </span>
+                        )}
 
                         <button
                           type="button"
@@ -617,11 +662,50 @@ export default function ProductForm({
                         </button>
                       </div>
 
-                      <div className="p-3">
-                        <p className="mb-2 text-xs font-medium text-[#49483F]">
+                      <div className="space-y-3 p-3">
+                        <p className="text-xs font-medium text-[#49483F]">
                           Image {index + 1}
                         </p>
 
+                        {/* Main image and ordering controls */}
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => moveImage(index, "up")}
+                            disabled={index === 0 || isSaving || isUploading}
+                            className="flex flex-1 items-center justify-center rounded-lg border border-[#DCD8CE] bg-[#F3F0E8] py-2 text-[#62543E] transition hover:bg-[#DDD7CA] disabled:cursor-not-allowed disabled:opacity-40"
+                            aria-label={`Move image ${index + 1} left`}
+                          >
+                            <ArrowUp size={15} />
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => moveImage(index, "down")}
+                            disabled={
+                              index === images.length - 1 ||
+                              isSaving ||
+                              isUploading
+                            }
+                            className="flex flex-1 items-center justify-center rounded-lg border border-[#DCD8CE] bg-[#F3F0E8] py-2 text-[#62543E] transition hover:bg-[#DDD7CA] disabled:cursor-not-allowed disabled:opacity-40"
+                            aria-label={`Move image ${index + 1} right`}
+                          >
+                            <ArrowDown size={15} />
+                          </button>
+                        </div>
+
+                        {index !== 0 && (
+                          <button
+                            type="button"
+                            onClick={() => setMainImage(index)}
+                            disabled={isSaving || isUploading}
+                            className="w-full rounded-lg bg-[#292923] px-2 py-2 text-xs font-medium text-white transition hover:bg-[#454439] disabled:opacity-50"
+                          >
+                            Set as main image
+                          </button>
+                        )}
+
+                        {/* Alt text */}
                         <input
                           type="text"
                           value={image.alt}

@@ -1,7 +1,6 @@
-
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { ProductDetailImage } from "@/types/product";
 
 interface ProductImageGalleryProps {
@@ -15,6 +14,9 @@ export default function ProductImageGallery({
 }: ProductImageGalleryProps) {
   const [activeImage, setActiveImage] = useState(0);
 
+  useEffect(() => {
+    setActiveImage(0);
+  }, [images[0]?.id]);
   const selectedImage = images[activeImage];
 
   return (
@@ -43,9 +45,7 @@ export default function ProductImageGallery({
           ) : (
             <div className="text-center">
               <span className="text-5xl text-[#A7835B]">✦</span>
-              <p className="mt-3 text-sm text-[#8C887F]">
-                No image available
-              </p>
+              <p className="mt-3 text-sm text-[#8C887F]">No image available</p>
             </div>
           )}
         </div>

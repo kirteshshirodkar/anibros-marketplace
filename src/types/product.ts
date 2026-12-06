@@ -19,6 +19,7 @@ export interface Product {
   images: {
     url: string;
     alt: string | null;
+    position: number;
   }[];
 }
 
@@ -92,4 +93,3 @@ export interface ProductDetailResponse {
   product?: ProductDetails;
   message?: string;
 }
-

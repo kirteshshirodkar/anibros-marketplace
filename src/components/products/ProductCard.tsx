@@ -1,4 +1,3 @@
-
 import Link from "next/link";
 import type { Product } from "@/types/product";
 
@@ -13,7 +12,7 @@ export default function ProductCard({ product }: ProductCardProps) {
     maximumFractionDigits: 2,
   }).format(Number(product.price));
 
-  const image = product.images[0];
+  const image = [...product.images].sort((a, b) => a.position - b.position)[0];
 
   return (
     <div
@@ -83,14 +82,10 @@ export default function ProductCard({ product }: ProductCardProps) {
 
           <span
             className={`text-[11px] font-medium ${
-              product.stock > 0
-                ? "text-[#75836A]"
-                : "text-[#A45E50]"
+              product.stock > 0 ? "text-[#75836A]" : "text-[#A45E50]"
             }`}
           >
-            {product.stock > 0
-              ? `${product.stock} available`
-              : "Unavailable"}
+            {product.stock > 0 ? `${product.stock} available` : "Unavailable"}
           </span>
         </div>
 
