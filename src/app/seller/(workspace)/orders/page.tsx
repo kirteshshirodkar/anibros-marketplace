@@ -18,7 +18,7 @@ const navigation = [
   },
   {
     label: "Dashboard",
-    href: "/seller/workspace/dashboard",
+    href: "/seller/dashboard",
     icon: LayoutDashboard,
   },
   {
@@ -33,7 +33,7 @@ const navigation = [
   },
   {
     label: "Orders",
-    href: "/seller/workspace/orders",
+    href: "/seller/orders",
     icon: ShoppingCart,
   },
 ];

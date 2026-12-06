@@ -74,6 +74,9 @@ export default async function SellerDashboardPage() {
     ? await prisma.product.count({
         where: {
           storeId: store.id,
+          status: {
+            in: ["ACTIVE", "ON_HOLD"],
+          },
         },
       })
     : 0;

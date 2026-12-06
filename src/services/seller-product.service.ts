@@ -206,6 +206,7 @@ export async function getSellerProduct(storeId: string, productId: string) {
 }
 
 
+
 export async function createSellerProduct(
   storeId: string,
   data: CreateSellerProductInput,
@@ -246,8 +247,14 @@ export async function createSellerProduct(
           throw new Error("SUBSCRIPTION_NOT_FOUND");
         }
 
+        // Count only non-archived products.
         const productCount = await tx.product.count({
-          where: { storeId },
+          where: {
+            storeId,
+            status: {
+              in: ["ACTIVE", "ON_HOLD"],
+            },
+          },
         });
 
         if (productCount >= productLimit) {
@@ -325,8 +332,14 @@ export async function createSellerProduct(
         throw new Error("SUBSCRIPTION_NOT_FOUND");
       }
 
+      // Recheck using the same product-counting rule.
       const productCount = await prisma.product.count({
-        where: { storeId },
+        where: {
+          storeId,
+          status: {
+            in: ["ACTIVE", "ON_HOLD"],
+          },
+        },
       });
 
       if (productCount >= productLimit) {
@@ -339,6 +352,7 @@ export async function createSellerProduct(
     throw error;
   }
 }
+
 
 export async function updateSellerProduct(
   storeId: string,
