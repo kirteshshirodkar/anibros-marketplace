@@ -1,4 +1,3 @@
-
 "use client";
 
 import Link from "next/link";
@@ -9,6 +8,8 @@ import {
   Store,
   Package,
   ShieldCheck,
+  Home,
+  ShoppingBag,
 } from "lucide-react";
 
 const navigation = [
@@ -32,6 +33,16 @@ const navigation = [
     href: "/admin/products",
     icon: Package,
   },
+  {
+    label: "Home",
+    href: "/",
+    icon: Home,
+  },
+  {
+    label: "Orders",
+    href: "/admin/orders",
+    icon: ShoppingBag,
+  },
 ];
 
 export default function AdminSidebar() {
@@ -45,12 +56,8 @@ export default function AdminSidebar() {
         </div>
 
         <div>
-          <h1 className="text-base font-bold text-gray-900">
-            Admin Panel
-          </h1>
-          <p className="text-xs text-gray-500">
-            Store Management
-          </p>
+          <h1 className="text-base font-bold text-gray-900">Admin Panel</h1>
+          <p className="text-xs text-gray-500">Store Management</p>
         </div>
       </div>
 
@@ -62,8 +69,7 @@ export default function AdminSidebar() {
         {navigation.map((item) => {
           const Icon = item.icon;
           const isActive =
-            pathname === item.href ||
-            pathname.startsWith(`${item.href}/`);
+            pathname === item.href || pathname.startsWith(`${item.href}/`);
 
           return (
             <Link
@@ -83,9 +89,7 @@ export default function AdminSidebar() {
       </nav>
 
       <div className="border-t border-gray-200 p-4">
-        <p className="text-xs text-gray-500">
-          Administration workspace
-        </p>
+        <p className="text-xs text-gray-500">Administration workspace</p>
       </div>
     </aside>
   );
