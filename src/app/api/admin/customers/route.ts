@@ -1,4 +1,3 @@
-
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -43,7 +42,9 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      ...result,
+      message: "Customers fetched successfully",
+      data: result.customers,
+      pagination: result.pagination,
     });
   } catch (error) {
     if (error instanceof Error) {

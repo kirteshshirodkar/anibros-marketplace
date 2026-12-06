@@ -1,7 +1,6 @@
+
+import AdminCustomers from "@/components/admin/customers/AdminCustomers";
+
 export default function AdminCustomersPage() {
-  return (
-    <div>
-      <h1>Customer Management</h1>
-    </div>
-  );
+  return <AdminCustomers />;
 }

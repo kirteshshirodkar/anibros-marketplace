@@ -1,9 +1,6 @@
-import React from 'react'
 
-export default function page() {
-  return (
-    <div>
-      hello admin
-    </div>
-  )
+import AdminDashboard from "@/components/admin/dashboard/AdminDashboard";
+
+export default function AdminDashboardPage() {
+  return <AdminDashboard />;
 }
