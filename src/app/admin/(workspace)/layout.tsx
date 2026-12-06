@@ -1,3 +1,4 @@
+
 import { getCurrentUser } from "@/lib/auth/session";
 import { redirect } from "next/navigation";
 
@@ -16,5 +17,9 @@ export default async function AdminLayout({
     redirect("/");
   }
 
-  return <>{children}</>;
+  return (
+    <div className="min-h-screen">
+      {children}
+    </div>
+  );
 }
