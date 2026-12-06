@@ -1,20 +1,14 @@
-
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import {
-  AlertCircle,
-  ArrowLeft,
-  Loader2,
-  Plus,
-  RefreshCw,
-} from "lucide-react";
+import { AlertCircle, ArrowLeft, Loader2, Plus, RefreshCw } from "lucide-react";
 
 import ProductStats from "./ProductStats";
 import ProductToolbar from "./ProductToolbar";
 import ProductTable from "./ProductTable";
 import ProductPagination from "./ProductPagination";
+import DeleteProductDialog from "./DeleteProductDialog";
 import ProductForm, { type ProductFormData } from "./ProductForm";
 
 import type {
@@ -65,9 +59,16 @@ export default function SellerProducts() {
   const [categoryError, setCategoryError] = useState("");
 
   // Product form
-  const [editingProduct, setEditingProduct] =
-    useState<SellerProduct | null>(null);
+  const [editingProduct, setEditingProduct] = useState<SellerProduct | null>(
+    null,
+  );
   const [showProductForm, setShowProductForm] = useState(false);
+  // delete product
+  const [archivingProduct, setArchivingProduct] =
+    useState<SellerProduct | null>(null);
+
+  const [isArchiving, setIsArchiving] = useState(false);
+  const [archiveError, setArchiveError] = useState("");
 
   // Debounce search
   useEffect(() => {
@@ -98,9 +99,7 @@ export default function SellerProducts() {
       setCategories(result.categories ?? []);
     } catch (err) {
       setCategoryError(
-        err instanceof Error
-          ? err.message
-          : "Unable to load categories"
+        err instanceof Error ? err.message : "Unable to load categories",
       );
     } finally {
       setCategoryLoading(false);
@@ -136,7 +135,7 @@ export default function SellerProducts() {
         {
           credentials: "include",
           cache: "no-store",
-        }
+        },
       );
 
       const result = await response.json();
@@ -149,11 +148,7 @@ export default function SellerProducts() {
       setPagination(result.pagination ?? emptyPagination);
       setStats(result.stats ?? emptyStats);
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Unable to load products"
-      );
+      setError(err instanceof Error ? err.message : "Unable to load products");
       setProducts([]);
     } finally {
       setLoading(false);
@@ -169,10 +164,7 @@ export default function SellerProducts() {
   }, [fetchProducts]);
 
   // Filter handlers
-  function handleFilterChange(
-    setter: (value: string) => void,
-    value: string
-  ) {
+  function handleFilterChange(setter: (value: string) => void, value: string) {
     setter(value);
     setPage(1);
   }
@@ -194,21 +186,16 @@ export default function SellerProducts() {
     setError("");
 
     try {
-      const response = await fetch(
-        `/api/seller/products/${product.id}`,
-        {
-          method: "GET",
-          credentials: "include",
-          cache: "no-store",
-        }
-      );
+      const response = await fetch(`/api/seller/products/${product.id}`, {
+        method: "GET",
+        credentials: "include",
+        cache: "no-store",
+      });
 
       const result = await response.json();
 
       if (!response.ok || !result.success) {
-        throw new Error(
-          result.message || "Unable to load product details"
-        );
+        throw new Error(result.message || "Unable to load product details");
       }
 
       if (!result.product) {
@@ -219,9 +206,7 @@ export default function SellerProducts() {
       setShowProductForm(true);
     } catch (err) {
       setError(
-        err instanceof Error
-          ? err.message
-          : "Unable to load product details"
+        err instanceof Error ? err.message : "Unable to load product details",
       );
     } finally {
       setFormLoading(false);
@@ -261,7 +246,7 @@ export default function SellerProducts() {
       if (!response.ok || !result.success) {
         throw new Error(
           result.message ||
-            `Unable to ${isEditing ? "update" : "create"} product`
+            `Unable to ${isEditing ? "update" : "create"} product`,
         );
       }
 
@@ -275,17 +260,64 @@ export default function SellerProducts() {
       throw new Error(
         err instanceof Error
           ? err.message
-          : "Unable to save product. Please try again."
+          : "Unable to save product. Please try again.",
       );
     } finally {
       setIsSaving(false);
     }
   }
 
+  function handleOpenArchiveDialog(product: SellerProduct) {
+    setArchiveError("");
+    setArchivingProduct(product);
+  }
+
+  function handleCloseArchiveDialog() {
+    if (isArchiving) return;
+
+    setArchivingProduct(null);
+    setArchiveError("");
+  }
+
+  async function handleArchiveProduct() {
+    if (!archivingProduct) return;
+
+    setIsArchiving(true);
+    setArchiveError("");
+
+    try {
+      const response = await fetch(
+        `/api/seller/products/${archivingProduct.id}`,
+        {
+          method: "DELETE",
+          credentials: "include",
+        },
+      );
+
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || "Unable to archive product");
+      }
+
+      setArchivingProduct(null);
+
+      // Refresh products, statistics and pagination.
+      await fetchProducts();
+    } catch (err) {
+      setArchiveError(
+        err instanceof Error
+          ? err.message
+          : "Unable to archive product. Please try again.",
+      );
+    } finally {
+      setIsArchiving(false);
+    }
+  }
+
   return (
     <main className="min-h-screen bg-[#F3F0E8] px-4 py-8 text-[#292923] sm:px-6 lg:px-8">
       <div className="mx-auto max-w-7xl space-y-7">
-
         {/* Page header */}
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
@@ -346,13 +378,12 @@ export default function SellerProducts() {
           </div>
         )}
 
-        {!categoryLoading &&
-          !categoryError &&
-          categories.length === 0 && (
-            <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
-              No categories are available. Add categories before creating products.
-            </div>
-          )}
+        {!categoryLoading && !categoryError && categories.length === 0 && (
+          <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+            No categories are available. Add categories before creating
+            products.
+          </div>
+        )}
 
         {/* Filters */}
         <ProductToolbar
@@ -362,18 +393,10 @@ export default function SellerProducts() {
           sort={sort}
           limit={limit}
           categories={categories}
-          onSearchChange={(value) =>
-            handleFilterChange(setSearch, value)
-          }
-          onCategoryChange={(value) =>
-            handleFilterChange(setCategoryId, value)
-          }
-          onStatusChange={(value) =>
-            handleFilterChange(setStatus, value)
-          }
-          onSortChange={(value) =>
-            handleFilterChange(setSort, value)
-          }
+          onSearchChange={(value) => handleFilterChange(setSearch, value)}
+          onCategoryChange={(value) => handleFilterChange(setCategoryId, value)}
+          onStatusChange={(value) => handleFilterChange(setStatus, value)}
+          onSortChange={(value) => handleFilterChange(setSort, value)}
           onLimitChange={handleLimitChange}
           onAddProduct={handleAddProduct}
         />
@@ -395,10 +418,7 @@ export default function SellerProducts() {
               disabled={loading}
               className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-[#777368] transition hover:bg-[#EAE7DF] hover:text-[#8B704B] disabled:opacity-50"
             >
-              <RefreshCw
-                size={15}
-                className={loading ? "animate-spin" : ""}
-              />
+              <RefreshCw size={15} className={loading ? "animate-spin" : ""} />
               Refresh
             </button>
           </div>
@@ -422,23 +442,15 @@ export default function SellerProducts() {
 
           {loading ? (
             <div className="flex min-h-64 flex-col items-center justify-center gap-3 rounded-2xl border border-white/60 bg-[#EAE7DF] shadow-[5px_5px_14px_#d8d5ce,-5px_-5px_14px_#ffffff]">
-              <Loader2
-                size={30}
-                className="animate-spin text-[#B69A70]"
-              />
-              <p className="text-sm text-[#777368]">
-                Loading your products...
-              </p>
+              <Loader2 size={30} className="animate-spin text-[#B69A70]" />
+              <p className="text-sm text-[#777368]">Loading your products...</p>
             </div>
           ) : !error ? (
             <>
               <ProductTable
                 products={products}
                 onEdit={handleEditProduct}
-                onDelete={(product) => {
-                  // Archive dialog will be connected in the next step.
-                  console.log("Archive product:", product.id);
-                }}
+                onDelete={handleOpenArchiveDialog}
               />
 
               <ProductPagination
@@ -454,10 +466,7 @@ export default function SellerProducts() {
       {formLoading && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm">
           <div className="flex items-center gap-3 rounded-2xl bg-[#F3F0E8] px-6 py-5 shadow-xl">
-            <Loader2
-              size={22}
-              className="animate-spin text-[#B69A70]"
-            />
+            <Loader2 size={22} className="animate-spin text-[#B69A70]" />
             <span className="text-sm font-medium text-[#49483F]">
               Loading product details...
             </span>
@@ -474,6 +483,32 @@ export default function SellerProducts() {
           onClose={handleCloseProductForm}
           onSubmit={handleSubmitProduct}
         />
+      )}
+
+      {archivingProduct && (
+        <DeleteProductDialog
+          product={archivingProduct}
+          isArchiving={isArchiving}
+          onClose={handleCloseArchiveDialog}
+          onConfirm={handleArchiveProduct}
+        />
+      )}
+
+      {archiveError && (
+        <div
+          role="alert"
+          className="flex items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"
+        >
+          <span>{archiveError}</span>
+
+          <button
+            type="button"
+            onClick={() => setArchiveError("")}
+            className="font-semibold underline"
+          >
+            Dismiss
+          </button>
+        </div>
       )}
     </main>
   );
