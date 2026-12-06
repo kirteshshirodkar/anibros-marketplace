@@ -13,6 +13,8 @@ import {
 
 import { getCurrentUser } from "@/lib/auth/session";
 import { redirect } from "next/navigation";
+import prisma from "@/lib/prisma";
+import PlanUsageCard from "@/components/seller/dashboard/PlanUsageCard";
 
 const navigation = [
   {
@@ -48,6 +50,35 @@ export default async function SellerDashboardPage() {
   if (!user) {
     redirect("/seller/login");
   }
+
+  const store = await prisma.store.findUnique({
+    where: {
+      ownerId: user.id,
+    },
+    select: {
+      id: true,
+      subscription: {
+        select: {
+          plan: {
+            select: {
+              type: true,
+              productLimit: true,
+            },
+          },
+        },
+      },
+    },
+  });
+
+  const productCount = store
+    ? await prisma.product.count({
+        where: {
+          storeId: store.id,
+        },
+      })
+    : 0;
+
+  const plan = store?.subscription?.plan;
 
   const dashboardCards = [
     {
@@ -148,6 +179,14 @@ export default async function SellerDashboardPage() {
           <div className="pointer-events-none absolute -right-12 -top-16 hidden h-72 w-72 rounded-full border-[35px] border-[#B69A70]/10 lg:block" />
           <div className="pointer-events-none absolute -bottom-24 right-36 hidden h-56 w-56 rounded-full border-[25px] border-[#B69A70]/10 lg:block" />
         </section>
+
+        {plan && (
+          <PlanUsageCard
+            productCount={productCount}
+            productLimit={plan.productLimit}
+            planName={plan.type}
+          />
+        )}
 
         {/* Dashboard Cards */}
         <section>

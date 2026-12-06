@@ -205,86 +205,139 @@ export async function getSellerProduct(storeId: string, productId: string) {
   return serializeProduct(product);
 }
 
+
 export async function createSellerProduct(
   storeId: string,
   data: CreateSellerProductInput,
 ) {
   await ensureCategoryExists(data.categoryId);
+  validateImageOwnership(storeId, data.images);
 
-  const [store, productCount] = await Promise.all([
-    prisma.store.findUnique({
-      where: { id: storeId },
-      select: {
-        status: true,
-        subscription: {
+  try {
+    return await prisma.$transaction(
+      async (tx) => {
+        const store = await tx.store.findUnique({
+          where: { id: storeId },
           select: {
-            plan: {
+            status: true,
+            subscription: {
               select: {
-                productLimit: true,
+                plan: {
+                  select: {
+                    productLimit: true,
+                  },
+                },
+              },
+            },
+          },
+        });
+
+        if (!store) {
+          throw new Error("STORE_NOT_FOUND");
+        }
+
+        if (store.status !== "ACTIVE") {
+          throw new Error("STORE_NOT_ACTIVE");
+        }
+
+        const productLimit = store.subscription?.plan.productLimit;
+
+        if (productLimit == null) {
+          throw new Error("SUBSCRIPTION_NOT_FOUND");
+        }
+
+        const productCount = await tx.product.count({
+          where: { storeId },
+        });
+
+        if (productCount >= productLimit) {
+          throw new Error("PRODUCT_LIMIT_REACHED");
+        }
+
+        const product = await tx.product.create({
+          data: {
+            name: data.name,
+            slug: createProductSlug(data.name),
+            description: data.description,
+            price: String(data.price),
+            stock: data.stock,
+            status: data.status,
+            categoryId: data.categoryId,
+            storeId,
+
+            images: {
+              create: data.images.map((image, index) => ({
+                url: image.url,
+                publicId: image.publicId ?? null,
+                alt: image.alt ?? null,
+                position: index,
+              })),
+            },
+
+            variants: {
+              create: data.variants.map((variant) => ({
+                name: variant.name,
+                value: variant.value,
+                price:
+                  variant.price === undefined ||
+                  variant.price === null
+                    ? null
+                    : String(variant.price),
+                stock: variant.stock,
+              })),
+            },
+          },
+          select: productSelect,
+        });
+
+        return serializeProduct(product);
+      },
+      {
+        isolationLevel: "Serializable",
+      },
+    );
+  } catch (error) {
+    // Handle concurrent transaction conflicts.
+    if (
+      typeof error === "object" &&
+      error !== null &&
+      "code" in error &&
+      error.code === "P2034"
+    ) {
+      const store = await prisma.store.findUnique({
+        where: { id: storeId },
+        select: {
+          subscription: {
+            select: {
+              plan: {
+                select: {
+                  productLimit: true,
+                },
               },
             },
           },
         },
-      },
-    }),
-    prisma.product.count({
-      where: { storeId },
-    }),
-  ]);
+      });
 
-  if (!store) {
-    throw new Error("STORE_NOT_FOUND");
+      const productLimit = store?.subscription?.plan.productLimit;
+
+      if (productLimit == null) {
+        throw new Error("SUBSCRIPTION_NOT_FOUND");
+      }
+
+      const productCount = await prisma.product.count({
+        where: { storeId },
+      });
+
+      if (productCount >= productLimit) {
+        throw new Error("PRODUCT_LIMIT_REACHED");
+      }
+
+      throw new Error("PRODUCT_CREATION_CONFLICT");
+    }
+
+    throw error;
   }
-
-  if (store.status !== "ACTIVE") {
-    throw new Error("STORE_NOT_ACTIVE");
-  }
-
-  const productLimit = store.subscription?.plan.productLimit;
-
-  if (productLimit === undefined || productLimit === null) {
-    throw new Error("SUBSCRIPTION_NOT_FOUND");
-  }
-
-  if (productCount >= productLimit) {
-    throw new Error("PRODUCT_LIMIT_REACHED");
-  }
-  validateImageOwnership(storeId, data.images);
-
-  const product = await prisma.product.create({
-    data: {
-      name: data.name,
-      slug: createProductSlug(data.name),
-      description: data.description,
-      price: String(data.price),
-      stock: data.stock,
-      status: data.status,
-      categoryId: data.categoryId,
-      storeId,
-      images: {
-        create: data.images.map((image, index) => ({
-          url: image.url,
-          publicId: image.publicId ?? null,
-          alt: image.alt ?? null,
-          position: index,
-        })),
-      },
-      variants: {
-        create: data.variants.map((variant) => ({
-          name: variant.name,
-          value: variant.value,
-          price:
-            variant.price === undefined || variant.price === null
-              ? null
-              : String(variant.price),
-          stock: variant.stock,
-        })),
-      },
-    },
-    select: productSelect,
-  });
-
-  return serializeProduct(product);
 }
 
 export async function updateSellerProduct(
