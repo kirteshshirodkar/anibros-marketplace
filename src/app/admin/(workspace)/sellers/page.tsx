@@ -1,7 +1,6 @@
+
+import AdminSellers from "@/components/admin/sellers/AdminSellers";
+
 export default function AdminSellersPage() {
-  return (
-    <div>
-      <h1>Seller Management</h1>
-    </div>
-  );
+  return <AdminSellers />;
 }

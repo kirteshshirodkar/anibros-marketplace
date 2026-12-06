@@ -1,7 +1,6 @@
+
+import AdminProducts from "@/components/admin/products/AdminProducts";
+
 export default function AdminProductsPage() {
-  return (
-    <div>
-      <h1>Product Moderation</h1>
-    </div>
-  );
+  return <AdminProducts />;
 }
