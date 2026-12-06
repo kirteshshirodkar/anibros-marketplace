@@ -1,4 +1,3 @@
-
 import Link from "next/link";
 import {
   ArrowRight,
@@ -9,6 +8,7 @@ import {
   ShoppingBag,
   Store,
   UserRound,
+  ShoppingCart,
 } from "lucide-react";
 
 import { getCurrentUser } from "@/lib/auth/session";
@@ -22,7 +22,7 @@ const navigation = [
   },
   {
     label: "Dashboard",
-    href: "/seller/workspace/dashboard",
+    href: "/seller/dashboard",
     icon: LayoutDashboard,
   },
   {
@@ -34,6 +34,11 @@ const navigation = [
     label: "Inventory",
     href: "/seller/inventory",
     icon: Boxes,
+  },
+  {
+    label: "Orders",
+    href: "/seller/orders",
+    icon: ShoppingCart,
   },
 ];
 
@@ -71,7 +76,6 @@ export default async function SellerDashboardPage() {
   return (
     <main className="min-h-screen bg-[#F3F0E8] p-4 sm:p-6 lg:p-8">
       <div className="mx-auto max-w-7xl space-y-8">
-
         {/* Navigation */}
         <nav className="flex flex-col gap-4 rounded-2xl border border-white/60 bg-[#EAE7DF] p-4 shadow-[5px_5px_14px_#d8d5ce,-5px_-5px_14px_#ffffff] sm:flex-row sm:items-center sm:justify-between">
           <Link
@@ -80,9 +84,7 @@ export default async function SellerDashboardPage() {
           >
             <Store size={22} className="text-[#8B704B]" />
             AniBros
-            <span className="text-xs font-medium text-[#918B7E]">
-              Seller
-            </span>
+            <span className="text-xs font-medium text-[#918B7E]">Seller</span>
           </Link>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -120,8 +122,8 @@ export default async function SellerDashboardPage() {
             </h1>
 
             <p className="mt-3 max-w-xl text-sm leading-6 text-[#777368] sm:text-base">
-              Welcome to your AniBros Seller Dashboard. Manage your
-              store, products and inventory from one place.
+              Welcome to your AniBros Seller Dashboard. Manage your store,
+              products and inventory from one place.
             </p>
 
             <div className="mt-7 flex flex-wrap gap-3">
@@ -204,17 +206,13 @@ export default async function SellerDashboardPage() {
             </div>
 
             <div className="min-w-0 flex-1">
-              <h3 className="font-semibold text-[#292923]">
-                Seller Orders
-              </h3>
+              <h3 className="font-semibold text-[#292923]">Seller Orders</h3>
               <p className="mt-1 text-sm text-[#777368]">
                 Manage customer orders and fulfillment.
               </p>
             </div>
 
-            <span className="shrink-0 rounded-full bg-[#F1E8D9] px-3 py-1.5 text-xs font-semibold text-[#8B704B]">
-              Coming Soon
-            </span>
+            <Link href="/seller/orders">Manage Orders</Link>
           </div>
         </section>
 
@@ -264,7 +262,6 @@ export default async function SellerDashboardPage() {
             </div>
           </div>
         </section>
-
       </div>
     </main>
   );
