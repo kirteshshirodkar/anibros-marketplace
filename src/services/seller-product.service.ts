@@ -1,5 +1,5 @@
 import { randomUUID } from "crypto";
-
+import cloudinaryClient from "@/lib/cloudinary";
 import prisma from "@/lib/prisma";
 import type {
   SellerProductQuery,
@@ -50,6 +50,7 @@ const productSelect = {
     select: {
       id: true,
       url: true,
+      publicId: true,
       alt: true,
       position: true,
     },
@@ -79,6 +80,19 @@ function serializeProduct<
       price: variant.price?.toString() ?? null,
     })),
   };
+}
+
+function validateImageOwnership(
+  storeId: string,
+  images: { publicId?: string | null }[],
+) {
+  const expectedFolder = `anibros/stores/${storeId}/products/`;
+
+  for (const image of images) {
+    if (image.publicId && !image.publicId.startsWith(expectedFolder)) {
+      throw new Error("INVALID_IMAGE_PUBLIC_ID");
+    }
+  }
 }
 
 export async function getSellerProducts(
@@ -124,30 +138,35 @@ export async function getSellerProducts(
 
   const skip = (page - 1) * limit;
 
-  const [products, totalProducts, statusCounts] = await Promise.all([
-    prisma.product.findMany({
-      where,
-      orderBy,
-      skip,
-      take: limit,
-      select: productSelect,
-    }),
+  const [products, totalProducts, storeProductCount, statusCounts] =
+    await Promise.all([
+      prisma.product.findMany({
+        where,
+        orderBy,
+        skip,
+        take: limit,
+        select: productSelect,
+      }),
 
-    prisma.product.count({
-      where: { storeId },
-    }),
+      // Count matching filtered products
+      prisma.product.count({ where }),
 
-    prisma.product.groupBy({
-      by: ["status"],
-      where: { storeId },
-      _count: {
-        _all: true,
-      },
-    }),
-  ]);
+      // Count all products in this store
+      prisma.product.count({
+        where: { storeId },
+      }),
+
+      prisma.product.groupBy({
+        by: ["status"],
+        where: { storeId },
+        _count: {
+          _all: true,
+        },
+      }),
+    ]);
 
   const stats = {
-    total: totalProducts,
+    total: storeProductCount,
     active:
       statusCounts.find((item) => item.status === "ACTIVE")?._count._all ?? 0,
     onHold:
@@ -161,7 +180,7 @@ export async function getSellerProducts(
     pagination: {
       currentPage: page,
       pageSize: limit,
-      totalProducts: await prisma.product.count({ where }),
+      totalProducts,
       totalPages: Math.ceil(totalProducts / limit),
       hasNextPage: page * limit < totalProducts,
       hasPreviousPage: page > 1,
@@ -230,6 +249,7 @@ export async function createSellerProduct(
   if (productCount >= productLimit) {
     throw new Error("PRODUCT_LIMIT_REACHED");
   }
+  validateImageOwnership(storeId, data.images);
 
   const product = await prisma.product.create({
     data: {
@@ -244,6 +264,7 @@ export async function createSellerProduct(
       images: {
         create: data.images.map((image, index) => ({
           url: image.url,
+          publicId: image.publicId ?? null,
           alt: image.alt ?? null,
           position: index,
         })),
@@ -276,11 +297,22 @@ export async function updateSellerProduct(
       id: productId,
       storeId,
     },
-    select: { id: true },
+    select: {
+      id: true,
+      images: {
+        select: {
+          publicId: true,
+        },
+      },
+    },
   });
 
   if (!existingProduct) {
     throw new Error("PRODUCT_NOT_FOUND");
+  }
+
+  if (data.images !== undefined) {
+    validateImageOwnership(storeId, data.images);
   }
 
   if (data.categoryId) {
@@ -304,6 +336,7 @@ export async function updateSellerProduct(
               deleteMany: {},
               create: data.images.map((image, index) => ({
                 url: image.url,
+                publicId: image.publicId ?? null,
                 alt: image.alt ?? null,
                 position: index,
               })),
@@ -329,6 +362,35 @@ export async function updateSellerProduct(
     },
     select: productSelect,
   });
+
+  if (data.images !== undefined) {
+    const retainedPublicIds = new Set(
+      data.images
+        .map((image) => image.publicId)
+        .filter((id): id is string => Boolean(id)),
+    );
+
+    const removedPublicIds = existingProduct.images
+      .map((image) => image.publicId)
+      .filter((id): id is string => id !== null && !retainedPublicIds.has(id));
+
+    const deletionResults = await Promise.allSettled(
+      removedPublicIds.map((publicId) =>
+        cloudinaryClient.uploader.destroy(publicId, {
+          resource_type: "image",
+        }),
+      ),
+    );
+
+    deletionResults.forEach((result) => {
+      if (result.status === "rejected") {
+        console.error(
+          "Failed to delete an unused Cloudinary image:",
+          result.reason,
+        );
+      }
+    });
+  }
 
   return serializeProduct(product);
 }

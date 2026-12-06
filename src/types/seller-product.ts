@@ -10,6 +10,7 @@ export interface SellerCategory {
 export interface SellerProductImage {
   id: string;
   url: string;
+  publicId: string | null;
   alt: string | null;
   position: number;
 }

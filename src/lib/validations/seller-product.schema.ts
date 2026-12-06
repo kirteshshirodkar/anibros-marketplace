@@ -2,6 +2,7 @@ import { z } from "zod";
 
 const productImageSchema = z.object({
   url: z.string().trim().url("Enter a valid image URL"),
+  publicId: z.string().trim().min(1).max(255).optional().nullable(),
   alt: z.string().trim().max(200).optional().nullable(),
 });
 

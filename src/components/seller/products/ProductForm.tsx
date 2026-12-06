@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
@@ -20,9 +19,9 @@ import type {
 
 interface ProductImageInput {
   url: string;
+  publicId: string | null;
   alt: string;
 }
-
 interface ProductVariantInput {
   name: string;
   value: string;
@@ -38,6 +37,7 @@ export interface ProductFormData {
   categoryId: string;
   status: SellerProductStatus;
   images: {
+    publicId: string | null;
     url: string;
     alt?: string | null;
   }[];
@@ -80,6 +80,8 @@ export default function ProductForm({
   const [variants, setVariants] = useState<ProductVariantInput[]>([]);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitError, setSubmitError] = useState("");
+  const [isUploading, setIsUploading] = useState(false);
+  const [uploadError, setUploadError] = useState("");
 
   // Populate the form when editing an existing product.
   useEffect(() => {
@@ -96,8 +98,9 @@ export default function ProductForm({
       setImages(
         product.images.map((image) => ({
           url: image.url,
+          publicId: image.publicId ?? null,
           alt: image.alt ?? "",
-        }))
+        })),
       );
 
       setVariants(
@@ -106,7 +109,7 @@ export default function ProductForm({
           value: variant.value,
           price: variant.price ?? "",
           stock: variant.stock,
-        }))
+        })),
       );
     } else {
       setForm(emptyForm);
@@ -120,7 +123,7 @@ export default function ProductForm({
 
   function updateField<K extends keyof typeof emptyForm>(
     field: K,
-    value: (typeof emptyForm)[K]
+    value: (typeof emptyForm)[K],
   ) {
     setForm((previous) => ({
       ...previous,
@@ -134,29 +137,81 @@ export default function ProductForm({
   }
 
   // Image handlers
-  function addImage() {
-    setImages((previous) => [
-      ...previous,
-      { url: "", alt: "" },
-    ]);
+  async function handleImageUpload(files: FileList | null) {
+    if (!files || files.length === 0) return;
+
+    setUploadError("");
+
+    const selectedFiles = Array.from(files);
+
+    if (images.length + selectedFiles.length > 10) {
+      setUploadError("You can upload a maximum of 10 product images.");
+      return;
+    }
+
+    const allowedTypes = [
+      "image/jpeg",
+      "image/png",
+      "image/webp",
+      "image/avif",
+    ];
+
+    setIsUploading(true);
+
+    try {
+      for (const file of selectedFiles) {
+        if (!allowedTypes.includes(file.type)) {
+          throw new Error(
+            `${file.name}: Only JPG, PNG, WEBP and AVIF images are allowed.`,
+          );
+        }
+
+        if (file.size > 5 * 1024 * 1024) {
+          throw new Error(`${file.name}: Image size cannot exceed 5 MB.`);
+        }
+
+        const formData = new FormData();
+        formData.append("file", file);
+
+        const response = await fetch("/api/seller/uploads", {
+          method: "POST",
+          body: formData,
+        });
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+          throw new Error(result.message || "Image upload failed.");
+        }
+
+        setImages((previous) => [
+          ...previous,
+          {
+            url: result.image.url,
+            publicId: result.image.publicId,
+            alt: "",
+          },
+        ]);
+      }
+    } catch (error) {
+      setUploadError(
+        error instanceof Error ? error.message : "Unable to upload images.",
+      );
+    } finally {
+      setIsUploading(false);
+    }
   }
 
-  function updateImage(
-    index: number,
-    field: keyof ProductImageInput,
-    value: string
-  ) {
+  function updateImageAlt(index: number, value: string) {
     setImages((previous) =>
       previous.map((image, i) =>
-        i === index ? { ...image, [field]: value } : image
-      )
+        i === index ? { ...image, alt: value } : image,
+      ),
     );
   }
 
   function removeImage(index: number) {
-    setImages((previous) =>
-      previous.filter((_, i) => i !== index)
-    );
+    setImages((previous) => previous.filter((_, i) => i !== index));
   }
 
   // Variant handlers
@@ -175,21 +230,17 @@ export default function ProductForm({
   function updateVariant(
     index: number,
     field: keyof ProductVariantInput,
-    value: string | number
+    value: string | number,
   ) {
     setVariants((previous) =>
       previous.map((variant, i) =>
-        i === index
-          ? { ...variant, [field]: value }
-          : variant
-      )
+        i === index ? { ...variant, [field]: value } : variant,
+      ),
     );
   }
 
   function removeVariant(index: number) {
-    setVariants((previous) =>
-      previous.filter((_, i) => i !== index)
-    );
+    setVariants((previous) => previous.filter((_, i) => i !== index));
   }
 
   function validateForm() {
@@ -219,6 +270,9 @@ export default function ProductForm({
     if (!form.categoryId) {
       newErrors.categoryId = "Please select a category.";
     }
+    if (images.length > 10) {
+      newErrors.images = "You can upload a maximum of 10 images.";
+    }
 
     images.forEach((image, index) => {
       if (!image.url.trim()) {
@@ -229,8 +283,7 @@ export default function ProductForm({
       try {
         const url = new URL(image.url);
         if (!["http:", "https:"].includes(url.protocol)) {
-          newErrors[`image-${index}`] =
-            "Enter a valid HTTP or HTTPS URL.";
+          newErrors[`image-${index}`] = "Enter a valid HTTP or HTTPS URL.";
         }
       } catch {
         newErrors[`image-${index}`] = "Enter a valid image URL.";
@@ -239,28 +292,21 @@ export default function ProductForm({
 
     variants.forEach((variant, index) => {
       if (!variant.name.trim()) {
-        newErrors[`variant-name-${index}`] =
-          "Variant name is required.";
+        newErrors[`variant-name-${index}`] = "Variant name is required.";
       }
 
       if (!variant.value.trim()) {
-        newErrors[`variant-value-${index}`] =
-          "Variant value is required.";
+        newErrors[`variant-value-${index}`] = "Variant value is required.";
       }
 
       if (
         variant.price.trim() &&
-        (!/^\d+(\.\d{1,2})?$/.test(variant.price) ||
-          Number(variant.price) <= 0)
+        (!/^\d+(\.\d{1,2})?$/.test(variant.price) || Number(variant.price) <= 0)
       ) {
-        newErrors[`variant-price-${index}`] =
-          "Enter a valid variant price.";
+        newErrors[`variant-price-${index}`] = "Enter a valid variant price.";
       }
 
-      if (
-        !Number.isInteger(variant.stock) ||
-        variant.stock < 0
-      ) {
+      if (!Number.isInteger(variant.stock) || variant.stock < 0) {
         newErrors[`variant-stock-${index}`] =
           "Stock must be a non-negative whole number.";
       }
@@ -274,16 +320,24 @@ export default function ProductForm({
     event.preventDefault();
     setSubmitError("");
 
+    if (isUploading) {
+      setSubmitError("Please wait until image uploads finish.");
+      return;
+    }
+
     if (!validateForm()) return;
 
     const payload: ProductFormData = {
       ...form,
       name: form.name.trim(),
       description: form.description.trim(),
+
       images: images.map((image) => ({
-        url: image.url.trim(),
+        url: image.url,
+        publicId: image.publicId,
         alt: image.alt.trim() || null,
       })),
+
       variants: variants.map((variant) => ({
         name: variant.name.trim(),
         value: variant.value.trim(),
@@ -298,7 +352,7 @@ export default function ProductForm({
       setSubmitError(
         error instanceof Error
           ? error.message
-          : "Unable to save product. Please try again."
+          : "Unable to save product. Please try again.",
       );
     }
   }
@@ -306,8 +360,7 @@ export default function ProductForm({
   const inputClass =
     "w-full rounded-xl border border-[#DCD8CE] bg-[#F3F0E8] px-4 py-3 text-sm text-[#292923] outline-none transition focus:border-[#B69A70] focus:ring-2 focus:ring-[#B69A70]/20";
 
-  const labelClass =
-    "mb-2 block text-sm font-medium text-[#49483F]";
+  const labelClass = "mb-2 block text-sm font-medium text-[#49483F]";
 
   const errorClass = "mt-1 text-xs text-red-600";
 
@@ -358,33 +411,23 @@ export default function ProductForm({
 
               <div className="space-y-5">
                 <div>
-                  <label className={labelClass}>
-                    Product Name *
-                  </label>
+                  <label className={labelClass}>Product Name *</label>
                   <input
                     type="text"
                     value={form.name}
-                    onChange={(e) =>
-                      updateField("name", e.target.value)
-                    }
+                    onChange={(e) => updateField("name", e.target.value)}
                     placeholder="Enter product name"
                     maxLength={150}
                     className={inputClass}
                   />
-                  {errors.name && (
-                    <p className={errorClass}>{errors.name}</p>
-                  )}
+                  {errors.name && <p className={errorClass}>{errors.name}</p>}
                 </div>
 
                 <div>
-                  <label className={labelClass}>
-                    Description *
-                  </label>
+                  <label className={labelClass}>Description *</label>
                   <textarea
                     value={form.description}
-                    onChange={(e) =>
-                      updateField("description", e.target.value)
-                    }
+                    onChange={(e) => updateField("description", e.target.value)}
                     placeholder="Describe your product..."
                     rows={5}
                     maxLength={5000}
@@ -394,23 +437,17 @@ export default function ProductForm({
                     {form.description.length}/5000
                   </p>
                   {errors.description && (
-                    <p className={errorClass}>
-                      {errors.description}
-                    </p>
+                    <p className={errorClass}>{errors.description}</p>
                   )}
                 </div>
 
                 <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                   <div>
-                    <label className={labelClass}>
-                      Price (₹) *
-                    </label>
+                    <label className={labelClass}>Price (₹) *</label>
                     <input
                       type="number"
                       value={form.price}
-                      onChange={(e) =>
-                        updateField("price", e.target.value)
-                      }
+                      onChange={(e) => updateField("price", e.target.value)}
                       placeholder="0.00"
                       min="0.01"
                       step="0.01"
@@ -422,18 +459,14 @@ export default function ProductForm({
                   </div>
 
                   <div>
-                    <label className={labelClass}>
-                      Available Stock *
-                    </label>
+                    <label className={labelClass}>Available Stock *</label>
                     <input
                       type="number"
                       value={form.stock}
                       onChange={(e) =>
                         updateField(
                           "stock",
-                          e.target.value === ""
-                            ? 0
-                            : Number(e.target.value)
+                          e.target.value === "" ? 0 : Number(e.target.value),
                         )
                       }
                       min="0"
@@ -448,9 +481,7 @@ export default function ProductForm({
 
                 <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                   <div>
-                    <label className={labelClass}>
-                      Category *
-                    </label>
+                    <label className={labelClass}>Category *</label>
                     <select
                       value={form.categoryId}
                       onChange={(e) =>
@@ -460,31 +491,24 @@ export default function ProductForm({
                     >
                       <option value="">Select category</option>
                       {categories.map((category) => (
-                        <option
-                          key={category.id}
-                          value={category.id}
-                        >
+                        <option key={category.id} value={category.id}>
                           {category.name}
                         </option>
                       ))}
                     </select>
                     {errors.categoryId && (
-                      <p className={errorClass}>
-                        {errors.categoryId}
-                      </p>
+                      <p className={errorClass}>{errors.categoryId}</p>
                     )}
                   </div>
 
                   <div>
-                    <label className={labelClass}>
-                      Product Status
-                    </label>
+                    <label className={labelClass}>Product Status</label>
                     <select
                       value={form.status}
                       onChange={(e) =>
                         updateField(
                           "status",
-                          e.target.value as SellerProductStatus
+                          e.target.value as SellerProductStatus,
                         )
                       }
                       className={inputClass}
@@ -503,96 +527,121 @@ export default function ProductForm({
               <div className="mb-4 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
                   <ImagePlus size={19} className="text-[#B69A70]" />
+
                   <div>
                     <h3 className="font-semibold text-[#292923]">
                       Product Images
                     </h3>
+
                     <p className="text-xs text-[#858174]">
-                      Add image URLs for your product.
+                      Upload up to 10 images. Maximum 5 MB per image.
                     </p>
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={addImage}
-                  className="flex shrink-0 items-center gap-1.5 rounded-xl bg-[#E5E1D8] px-3 py-2 text-sm font-medium text-[#62543E] transition hover:bg-[#DDD7CA]"
+                <label
+                  className={`flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-[#E5E1D8] px-3 py-2 text-sm font-medium text-[#62543E] transition hover:bg-[#DDD7CA] ${
+                    isUploading || images.length >= 10
+                      ? "cursor-not-allowed opacity-50"
+                      : ""
+                  }`}
                 >
-                  <Plus size={16} />
-                  Add Image
-                </button>
+                  {isUploading ? (
+                    <Loader2 size={16} className="animate-spin" />
+                  ) : (
+                    <Plus size={16} />
+                  )}
+
+                  {isUploading ? "Uploading..." : "Upload Images"}
+
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,image/avif"
+                    multiple
+                    disabled={isUploading || images.length >= 10 || isSaving}
+                    className="hidden"
+                    onChange={(event) => {
+                      void handleImageUpload(event.target.files);
+                      event.target.value = "";
+                    }}
+                  />
+                </label>
               </div>
 
+              {uploadError && (
+                <div
+                  role="alert"
+                  className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+                >
+                  {uploadError}
+                </div>
+              )}
+
               {images.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-[#CFC9BC] px-4 py-8 text-center">
+                <div className="rounded-2xl border border-dashed border-[#CFC9BC] px-4 py-10 text-center">
                   <ImagePlus
-                    size={28}
+                    size={30}
                     className="mx-auto mb-2 text-[#B69A70]"
                   />
+
                   <p className="text-sm text-[#858174]">
-                    No images added yet.
+                    No product images uploaded yet.
                   </p>
-                  <button
-                    type="button"
-                    onClick={addImage}
-                    className="mt-2 text-sm font-medium text-[#9B8058] hover:underline"
-                  >
-                    Add your first image
-                  </button>
+
+                  <p className="mt-1 text-xs text-[#999487]">
+                    Select JPG, PNG, WEBP or AVIF files.
+                  </p>
                 </div>
               ) : (
-                <div className="space-y-4">
+                <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
                   {images.map((image, index) => (
                     <div
-                      key={index}
-                      className="rounded-2xl border border-[#DCD8CE] bg-[#EAE7DF] p-4"
+                      key={`${image.publicId ?? image.url}-${index}`}
+                      className="overflow-hidden rounded-2xl border border-[#DCD8CE] bg-[#EAE7DF]"
                     >
-                      <div className="mb-3 flex items-center justify-between">
-                        <span className="text-sm font-medium text-[#49483F]">
-                          Image {index + 1}
-                        </span>
+                      <div className="relative aspect-square bg-white">
+                        <img
+                          src={image.url}
+                          alt={image.alt || `Product image ${index + 1}`}
+                          className="h-full w-full object-cover"
+                        />
+
                         <button
                           type="button"
                           onClick={() => removeImage(index)}
-                          className="rounded-lg p-2 text-red-500 transition hover:bg-red-50"
+                          disabled={isSaving || isUploading}
+                          className="absolute right-2 top-2 rounded-lg bg-white/90 p-2 text-red-500 shadow transition hover:bg-white disabled:opacity-50"
                           aria-label={`Remove image ${index + 1}`}
                         >
                           <Trash2 size={16} />
                         </button>
                       </div>
 
-                      <div className="space-y-3">
-                        <div>
-                          <input
-                            type="url"
-                            value={image.url}
-                            onChange={(e) =>
-                              updateImage(index, "url", e.target.value)
-                            }
-                            placeholder="https://example.com/image.jpg"
-                            className={inputClass}
-                          />
-                          {errors[`image-${index}`] && (
-                            <p className={errorClass}>
-                              {errors[`image-${index}`]}
-                            </p>
-                          )}
-                        </div>
+                      <div className="p-3">
+                        <p className="mb-2 text-xs font-medium text-[#49483F]">
+                          Image {index + 1}
+                        </p>
 
                         <input
                           type="text"
                           value={image.alt}
-                          onChange={(e) =>
-                            updateImage(index, "alt", e.target.value)
+                          onChange={(event) =>
+                            updateImageAlt(index, event.target.value)
                           }
                           placeholder="Image description (optional)"
-                          className={inputClass}
+                          maxLength={200}
+                          disabled={isSaving || isUploading}
+                          className="w-full rounded-lg border border-[#DCD8CE] bg-[#F3F0E8] px-3 py-2 text-xs text-[#292923] outline-none focus:border-[#B69A70]"
                         />
                       </div>
                     </div>
                   ))}
                 </div>
               )}
+
+              <p className="mt-3 text-right text-xs text-[#858174]">
+                {images.length}/10 images
+              </p>
             </section>
 
             {/* Product variants */}
@@ -622,13 +671,10 @@ export default function ProductForm({
 
               {variants.length === 0 ? (
                 <div className="rounded-2xl border border-dashed border-[#CFC9BC] px-4 py-8 text-center">
-                  <Layers
-                    size={28}
-                    className="mx-auto mb-2 text-[#B69A70]"
-                  />
+                  <Layers size={28} className="mx-auto mb-2 text-[#B69A70]" />
                   <p className="text-sm text-[#858174]">
-                    No variants added. This product will use its main
-                    price and stock.
+                    No variants added. This product will use its main price and
+                    stock.
                   </p>
                   <button
                     type="button"
@@ -661,18 +707,12 @@ export default function ProductForm({
 
                       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div>
-                          <label className={labelClass}>
-                            Variant Name *
-                          </label>
+                          <label className={labelClass}>Variant Name *</label>
                           <input
                             type="text"
                             value={variant.name}
                             onChange={(e) =>
-                              updateVariant(
-                                index,
-                                "name",
-                                e.target.value
-                              )
+                              updateVariant(index, "name", e.target.value)
                             }
                             placeholder="e.g. Size"
                             className={inputClass}
@@ -685,18 +725,12 @@ export default function ProductForm({
                         </div>
 
                         <div>
-                          <label className={labelClass}>
-                            Variant Value *
-                          </label>
+                          <label className={labelClass}>Variant Value *</label>
                           <input
                             type="text"
                             value={variant.value}
                             onChange={(e) =>
-                              updateVariant(
-                                index,
-                                "value",
-                                e.target.value
-                              )
+                              updateVariant(index, "value", e.target.value)
                             }
                             placeholder="e.g. Large"
                             className={inputClass}
@@ -716,11 +750,7 @@ export default function ProductForm({
                             type="number"
                             value={variant.price}
                             onChange={(e) =>
-                              updateVariant(
-                                index,
-                                "price",
-                                e.target.value
-                              )
+                              updateVariant(index, "price", e.target.value)
                             }
                             placeholder="Leave empty for no override"
                             min="0.01"
@@ -735,9 +765,7 @@ export default function ProductForm({
                         </div>
 
                         <div>
-                          <label className={labelClass}>
-                            Variant Stock
-                          </label>
+                          <label className={labelClass}>Variant Stock</label>
                           <input
                             type="number"
                             value={variant.stock}
@@ -747,7 +775,7 @@ export default function ProductForm({
                                 "stock",
                                 e.target.value === ""
                                   ? 0
-                                  : Number(e.target.value)
+                                  : Number(e.target.value),
                               )
                             }
                             min="0"
@@ -790,7 +818,7 @@ export default function ProductForm({
 
             <button
               type="submit"
-              disabled={isSaving || categories.length === 0}
+              disabled={isSaving || isUploading || categories.length === 0}
               className="flex items-center justify-center gap-2 rounded-xl bg-[#292923] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#454439] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isSaving ? (

@@ -92,3 +92,4 @@ export interface ProductDetailResponse {
   product?: ProductDetails;
   message?: string;
 }
+
