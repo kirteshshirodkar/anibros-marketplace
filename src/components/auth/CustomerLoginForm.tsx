@@ -3,6 +3,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useAuth } from "@/hooks/useAuth";
@@ -10,8 +11,12 @@ import {
   customerLoginFormSchema,
   type CustomerLoginFormData,
 } from "@/lib/validations/auth.schema";
-import AuthCard from "./AuthCard";
-import { Mail, LockKeyhole, ArrowRight, ShoppingBag } from "lucide-react";
+import {
+  Mail,
+  LockKeyhole,
+  ArrowRight,
+  ShoppingBag,
+} from "lucide-react";
 
 export default function CustomerLoginForm() {
   const router = useRouter();
@@ -59,12 +64,10 @@ export default function CustomerLoginForm() {
 
   return (
     <div className="flex min-h-[85vh] items-center justify-center bg-[#F1F0EB] px-4 py-12">
-
       <div className="w-full max-w-md rounded-[28px] border border-white/80 bg-[#F1F0EB] p-8 shadow-[12px_12px_28px_#d4d3ce,-12px_-12px_28px_#ffffff] sm:p-10">
 
         {/* Brand */}
         <div className="mb-9 text-center">
-
           <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#F1F0EB] text-[#A88757] shadow-[6px_6px_12px_#d4d3ce,-6px_-6px_12px_#ffffff]">
             <ShoppingBag size={29} strokeWidth={1.6} />
           </div>
@@ -80,7 +83,6 @@ export default function CustomerLoginForm() {
           <p className="mt-2 text-sm text-[#89877F]">
             Sign in to discover something you love.
           </p>
-
         </div>
 
         {/* Login Form */}
@@ -161,26 +163,48 @@ export default function CustomerLoginForm() {
               />
             )}
           </button>
-
         </form>
 
         {/* Footer */}
         <div className="mt-8 border-t border-[#deddd6] pt-6 text-center">
-
           <p className="text-sm text-[#89877F]">
             Don't have an account?{" "}
-            <a
+            <Link
               href="/customer/register"
               className="font-semibold text-[#A88757] transition-colors hover:text-[#80643D]"
             >
               Create account
-            </a>
+            </Link>
           </p>
 
           <p className="mt-5 text-[10px] font-medium uppercase tracking-[0.18em] text-[#aaa89f]">
             A better shopping experience starts here
           </p>
 
+          {/* Other Login Portals */}
+          <div className="mt-6 border-t border-[#deddd6] pt-5">
+            <p className="mb-3 text-xs font-medium text-[#89877F]">
+              Login as another role
+            </p>
+
+            <div className="flex items-center justify-center gap-4 text-sm">
+              <Link
+                href="/seller/login"
+                className="font-semibold text-[#A88757] transition-colors hover:text-[#80643D]"
+              >
+                Seller
+              </Link>
+
+              <span className="text-[#c5c3ba]">|</span>
+
+              <Link
+                href="/admin/login"
+                className="font-semibold text-[#A88757] transition-colors hover:text-[#80643D]"
+              >
+                Admin
+              </Link>
+            </div>
+          </div>
         </div>
 
       </div>

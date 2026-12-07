@@ -1,8 +1,8 @@
-
 "use client";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { useAuth } from "@/hooks/useAuth";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -10,13 +10,7 @@ import {
   sellerLoginFormSchema,
   type SellerLoginFormData,
 } from "@/lib/validations/auth.schema";
-import {
-  Store,
-  Mail,
-  LockKeyhole,
-  ArrowRight,
-} from "lucide-react";
-import Link from "next/link";
+import { Store, Mail, LockKeyhole, ArrowRight } from "lucide-react";
 
 export default function SellerLoginForm() {
   const router = useRouter();
@@ -64,12 +58,9 @@ export default function SellerLoginForm() {
 
   return (
     <main className="flex min-h-[85vh] items-center justify-center bg-[#F1F0EB] px-4 py-12">
-
       <div className="w-full max-w-md rounded-[28px] border border-white/80 bg-[#F1F0EB] p-8 shadow-[12px_12px_28px_#d4d3ce,-12px_-12px_28px_#ffffff] sm:p-10">
-
         {/* Brand */}
         <div className="mb-9 text-center">
-
           <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#F1F0EB] text-[#A88757] shadow-[6px_6px_12px_#d4d3ce,-6px_-6px_12px_#ffffff]">
             <Store size={29} strokeWidth={1.6} />
           </div>
@@ -85,12 +76,10 @@ export default function SellerLoginForm() {
           <p className="mt-2 text-sm text-[#89877F]">
             Manage your store and grow your business.
           </p>
-
         </div>
 
         {/* Login Form */}
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-
           {/* Email */}
           <div>
             <label className="mb-2 block text-sm font-medium text-[#45443E]">
@@ -166,12 +155,10 @@ export default function SellerLoginForm() {
               />
             )}
           </button>
-
         </form>
 
         {/* Footer */}
         <div className="mt-8 border-t border-[#deddd6] pt-6 text-center">
-
           <p className="text-sm text-[#89877F]">
             New to AniBros?{" "}
             <Link
@@ -186,8 +173,31 @@ export default function SellerLoginForm() {
             Your business journey starts here
           </p>
 
-        </div>
+          {/* Other Login Portals */}
+          <div className="mt-6 border-t border-[#deddd6] pt-5">
+            <p className="mb-3 text-xs font-medium text-[#89877F]">
+              Login as another role
+            </p>
 
+            <div className="flex items-center justify-center gap-4 text-sm">
+              <Link
+                href="/customer/login"
+                className="font-semibold text-[#A88757] transition-colors hover:text-[#80643D]"
+              >
+                Customer
+              </Link>
+
+              <span className="text-[#c5c3ba]">|</span>
+
+              <Link
+                href="/admin/login"
+                className="font-semibold text-[#A88757] transition-colors hover:text-[#80643D]"
+              >
+                Admin
+              </Link>
+            </div>
+          </div>
+        </div>
       </div>
     </main>
   );

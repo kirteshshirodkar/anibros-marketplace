@@ -1,8 +1,8 @@
-
 "use client";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useAuth } from "@/hooks/useAuth";
@@ -55,12 +55,9 @@ export default function AdminLoginForm() {
 
   return (
     <main className="flex min-h-[85vh] items-center justify-center bg-[#F1F0EB] px-4 py-12">
-
       <div className="w-full max-w-md rounded-[28px] border border-white/80 bg-[#F1F0EB] p-8 shadow-[12px_12px_28px_#d4d3ce,-12px_-12px_28px_#ffffff] sm:p-10">
-
         {/* Brand */}
         <div className="mb-9 text-center">
-
           <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#F1F0EB] text-[#A88757] shadow-[6px_6px_12px_#d4d3ce,-6px_-6px_12px_#ffffff]">
             <ShieldCheck size={30} strokeWidth={1.6} />
           </div>
@@ -76,12 +73,10 @@ export default function AdminLoginForm() {
           <p className="mt-2 text-sm text-[#89877F]">
             Manage your marketplace with confidence.
           </p>
-
         </div>
 
         {/* Login Form */}
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-
           {/* Email */}
           <div>
             <label className="mb-2 block text-sm font-medium text-[#45443E]">
@@ -157,14 +152,13 @@ export default function AdminLoginForm() {
               />
             )}
           </button>
-
         </form>
 
         {/* Footer */}
         <div className="mt-8 border-t border-[#deddd6] pt-6 text-center">
-
           <div className="mb-3 flex items-center justify-center gap-2 text-[#89877F]">
             <LockKeyhole size={13} />
+
             <span className="text-[10px] font-semibold uppercase tracking-[0.18em]">
               Secure Administrator Access
             </span>
@@ -174,8 +168,31 @@ export default function AdminLoginForm() {
             Authorized administrators only.
           </p>
 
-        </div>
+          {/* Other Login Portals */}
+          <div className="mt-6 border-t border-[#deddd6] pt-5">
+            <p className="mb-3 text-xs font-medium text-[#89877F]">
+              Other login portals
+            </p>
 
+            <div className="flex items-center justify-center gap-4 text-sm">
+              <Link
+                href="/customer/login"
+                className="font-semibold text-[#A88757] transition-colors hover:text-[#80643D]"
+              >
+                Customer
+              </Link>
+
+              <span className="text-[#c5c3ba]">|</span>
+
+              <Link
+                href="/seller/login"
+                className="font-semibold text-[#A88757] transition-colors hover:text-[#80643D]"
+              >
+                Seller
+              </Link>
+            </div>
+          </div>
+        </div>
       </div>
     </main>
   );
