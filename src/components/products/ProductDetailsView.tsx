@@ -1,9 +1,8 @@
-
 import Link from "next/link";
 
 import ProductImageGallery from "./ProductImageGallery";
 import ProductPurchasePanel from "./ProductPurchasePanel";
-
+import ProductViewTracker from "@/components/analytics/ProductViewTracker";
 import type { ProductDetails } from "@/types/product";
 
 interface ProductDetailsViewProps {
@@ -15,8 +14,8 @@ export default function ProductDetailsView({
 }: ProductDetailsViewProps) {
   return (
     <main className="min-h-screen bg-[#F5F1E8]">
+      <ProductViewTracker productId={product.id} />
       <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-
         {/* Breadcrumb */}
         <nav
           aria-label="Breadcrumb"
@@ -40,14 +39,11 @@ export default function ProductDetailsView({
 
           <span className="text-[#B8AFA1]">/</span>
 
-          <span className="font-medium text-[#292923]">
-            {product.name}
-          </span>
+          <span className="font-medium text-[#292923]">{product.name}</span>
         </nav>
 
         {/* Product Details */}
         <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-2 lg:gap-14">
-
           {/* Product Gallery */}
           <ProductImageGallery
             images={product.images}
@@ -56,7 +52,6 @@ export default function ProductDetailsView({
 
           {/* Product Information */}
           <div className="space-y-7">
-
             {/* Category and Name */}
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#A7835B]">
@@ -109,13 +104,12 @@ export default function ProductDetailsView({
                   </h3>
 
                   <p className="mt-1 text-xs leading-6 text-[#8C887F]">
-                    This product is listed by {product.store.name}
-                    {" "}on our marketplace.
+                    This product is listed by {product.store.name} on our
+                    marketplace.
                   </p>
                 </div>
               </div>
             </div>
-
           </div>
         </div>
 
@@ -133,7 +127,6 @@ export default function ProductDetailsView({
             Continue Shopping
           </Link>
         </div>
-
       </div>
     </main>
   );

@@ -1,13 +1,9 @@
-
 "use client";
 
 import { useState } from "react";
 import Link from "next/link";
-
-import type {
-  ProductDetails,
-  ProductVariant,
-} from "@/types/product";
+import { trackEvent } from "@/lib/analytics/track-event";
+import type { ProductDetails, ProductVariant } from "@/types/product";
 
 interface ProductPurchasePanelProps {
   product: ProductDetails;
@@ -24,16 +20,13 @@ export default function ProductPurchasePanel({
   const [selectedVariantId, setSelectedVariantId] = useState("");
   const [quantity, setQuantity] = useState(1);
   const [message, setMessage] = useState("");
-  const [messageType, setMessageType] = useState<
-    "success" | "error" | ""
-  >("");
+  const [messageType, setMessageType] = useState<"success" | "error" | "">("");
   const [isAdding, setIsAdding] = useState(false);
   const [addedToCart, setAddedToCart] = useState(false);
 
-  const selectedVariant: ProductVariant | undefined =
-    product.variants.find(
-      (variant) => variant.id === selectedVariantId
-    );
+  const selectedVariant: ProductVariant | undefined = product.variants.find(
+    (variant) => variant.id === selectedVariantId,
+  );
 
   const currentPrice = selectedVariant?.price
     ? Number(selectedVariant.price)
@@ -46,8 +39,7 @@ export default function ProductPurchasePanel({
   const requiresVariant = product.variants.length > 0;
 
   const canPurchase =
-    availableStock > 0 &&
-    (!requiresVariant || Boolean(selectedVariant));
+    availableStock > 0 && (!requiresVariant || Boolean(selectedVariant));
 
   const formattedPrice = new Intl.NumberFormat("en-IN", {
     style: "currency",
@@ -77,9 +69,7 @@ export default function ProductPurchasePanel({
   }
 
   function increaseQuantity() {
-    setQuantity((current) =>
-      Math.min(availableStock, current + 1)
-    );
+    setQuantity((current) => Math.min(availableStock, current + 1));
     setMessage("");
     setMessageType("");
     setAddedToCart(false);
@@ -110,9 +100,7 @@ export default function ProductPurchasePanel({
         },
         body: JSON.stringify({
           productId: product.id,
-          ...(selectedVariantId
-            ? { variantId: selectedVariantId }
-            : {}),
+          ...(selectedVariantId ? { variantId: selectedVariantId } : {}),
           quantity,
         }),
       });
@@ -122,23 +110,31 @@ export default function ProductPurchasePanel({
       if (!response.ok || !data.success) {
         if (response.status === 401) {
           throw new Error(
-            "Please log in as a customer to add products to your cart."
+            "Please log in as a customer to add products to your cart.",
           );
         }
 
-        throw new Error(
-          data.message || "Unable to add product to cart."
-        );
+        throw new Error(data.message || "Unable to add product to cart.");
       }
 
       setMessage("Product added to your cart successfully!");
       setMessageType("success");
       setAddedToCart(true);
+
+      // Track successful add-to-cart event
+      void trackEvent({
+        type: "ADD_TO_CART",
+        productId: product.id,
+        metadata: {
+          quantity,
+          ...(selectedVariantId ? { variantId: selectedVariantId } : {}),
+        },
+      });
     } catch (error) {
       setMessage(
         error instanceof Error
           ? error.message
-          : "Something went wrong. Please try again."
+          : "Something went wrong. Please try again.",
       );
       setMessageType("error");
     } finally {
@@ -165,9 +161,7 @@ export default function ProductPurchasePanel({
         </p>
 
         {selectedVariant?.price && (
-          <p className="mt-1 text-xs text-[#8C887F]">
-            Variant-specific price
-          </p>
+          <p className="mt-1 text-xs text-[#8C887F]">Variant-specific price</p>
         )}
       </div>
 
@@ -185,9 +179,7 @@ export default function ProductPurchasePanel({
             id="product-variant"
             value={selectedVariantId}
             disabled={isAdding}
-            onChange={(event) =>
-              handleVariantChange(event.target.value)
-            }
+            onChange={(event) => handleVariantChange(event.target.value)}
             className="
               w-full rounded-xl border border-[#EAE3D7]
               bg-[#F5F1E8] px-4 py-3 text-sm text-[#292923]
@@ -216,22 +208,16 @@ export default function ProductPurchasePanel({
       <div className="mt-5 flex items-center gap-2">
         <span
           className={`h-2.5 w-2.5 rounded-full ${
-            availableStock > 0
-              ? "bg-[#75836A]"
-              : "bg-[#A45E50]"
+            availableStock > 0 ? "bg-[#75836A]" : "bg-[#A45E50]"
           }`}
         />
 
         <span
           className={`text-sm font-medium ${
-            availableStock > 0
-              ? "text-[#75836A]"
-              : "text-[#A45E50]"
+            availableStock > 0 ? "text-[#75836A]" : "text-[#A45E50]"
           }`}
         >
-          {availableStock > 0
-            ? `${availableStock} available`
-            : "Out of stock"}
+          {availableStock > 0 ? `${availableStock} available` : "Out of stock"}
         </span>
       </div>
 
@@ -268,11 +254,7 @@ export default function ProductPurchasePanel({
           <button
             type="button"
             onClick={increaseQuantity}
-            disabled={
-              !canPurchase ||
-              quantity >= availableStock ||
-              isAdding
-            }
+            disabled={!canPurchase || quantity >= availableStock || isAdding}
             aria-label="Increase quantity"
             className="
               flex h-9 w-9 items-center justify-center rounded-lg
@@ -289,9 +271,7 @@ export default function ProductPurchasePanel({
 
       {/* Total */}
       <div className="mt-6 flex items-center justify-between border-t border-[#E5DED2] pt-5">
-        <span className="text-sm text-[#777166]">
-          Subtotal
-        </span>
+        <span className="text-sm text-[#777166]">Subtotal</span>
 
         <span className="text-lg font-bold text-[#292923]">
           {formattedTotal}
