@@ -9,6 +9,7 @@ import {
   Store,
   UserRound,
   ShoppingCart,
+  ChartNoAxesCombined,
 } from "lucide-react";
 
 import { getCurrentUser } from "@/lib/auth/session";
@@ -41,6 +42,11 @@ const navigation = [
     label: "Orders",
     href: "/seller/orders",
     icon: ShoppingCart,
+  },
+  {
+    label: "Analytics",
+    href: "/seller/analytics",
+    icon: ChartNoAxesCombined,
   },
 ];
 
