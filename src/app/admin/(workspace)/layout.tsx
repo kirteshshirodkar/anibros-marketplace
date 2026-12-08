@@ -21,13 +21,13 @@ export default async function AdminLayout({
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-[#F3F0E8]">
       <AdminSidebar />
 
       <div className="min-h-screen lg:pl-64">
         <AdminHeader userName={user.name} />
 
-        <main className="p-4 sm:p-6 lg:p-8">
+        <main className="min-h-[calc(100vh-4rem)] p-4 sm:p-6 lg:p-8">
           {children}
         </main>
       </div>

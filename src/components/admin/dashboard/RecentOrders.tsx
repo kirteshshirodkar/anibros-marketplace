@@ -52,20 +52,21 @@ export default function RecentOrders({
   orders,
 }: RecentOrdersProps) {
   return (
-    <section className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
-      <div className="flex items-center justify-between border-b border-gray-200 px-5 py-4">
+    <section className="overflow-hidden rounded-2xl border border-[#D8D4CA] bg-[#EAE7DF] shadow-sm">
+      <div className="flex items-center justify-between border-b border-[#D8D4CA] px-5 py-4">
         <div>
-          <h2 className="font-semibold text-gray-900">
+          <h2 className="font-semibold text-[#292923]">
             Recent Orders
           </h2>
-          <p className="mt-1 text-xs text-gray-500">
+
+          <p className="mt-1 text-xs text-[#777368]">
             Latest orders across the marketplace
           </p>
         </div>
 
         <Link
           href="/admin/orders"
-          className="text-sm font-medium text-gray-700 hover:text-gray-900"
+          className="text-sm font-semibold text-[#8B704B] transition-colors hover:text-[#634C30]"
         >
           View all
         </Link>
@@ -73,50 +74,56 @@ export default function RecentOrders({
 
       {orders.length === 0 ? (
         <div className="px-5 py-12 text-center">
-          <p className="text-sm text-gray-500">
+          <p className="text-sm text-[#777368]">
             No orders found yet.
           </p>
         </div>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="bg-gray-50 text-xs uppercase text-gray-500">
+            <thead className="bg-[#F1E8D9] text-xs uppercase text-[#777368]">
               <tr>
-                <th className="px-5 py-3 font-medium">Order</th>
-                <th className="px-5 py-3 font-medium">Customer</th>
-                <th className="px-5 py-3 font-medium">Date</th>
-                <th className="px-5 py-3 font-medium">Amount</th>
-                <th className="px-5 py-3 font-medium">Status</th>
+                <th className="px-5 py-3 font-semibold">Order</th>
+                <th className="px-5 py-3 font-semibold">Customer</th>
+                <th className="px-5 py-3 font-semibold">Date</th>
+                <th className="px-5 py-3 font-semibold">Amount</th>
+                <th className="px-5 py-3 font-semibold">Status</th>
               </tr>
             </thead>
 
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="divide-y divide-[#D8D4CA]">
               {orders.map((order) => (
-                <tr key={order.id} className="hover:bg-gray-50">
-                  <td className="whitespace-nowrap px-5 py-4 font-medium text-gray-900">
+                <tr
+                  key={order.id}
+                  className="transition-colors hover:bg-[#F1EDE4]"
+                >
+                  <td className="whitespace-nowrap px-5 py-4 font-medium text-[#292923]">
                     {order.orderNumber}
                   </td>
 
                   <td className="px-5 py-4">
-                    <p className="font-medium text-gray-800">
+                    <p className="font-medium text-[#292923]">
                       {order.user.name || "Customer"}
                     </p>
-                    <p className="text-xs text-gray-500">
+
+                    <p className="text-xs text-[#777368]">
                       {order.user.email}
                     </p>
                   </td>
 
-                  <td className="whitespace-nowrap px-5 py-4 text-gray-600">
+                  <td className="whitespace-nowrap px-5 py-4 text-[#777368]">
                     {formatDate(order.createdAt)}
                   </td>
 
-                  <td className="whitespace-nowrap px-5 py-4 font-medium text-gray-900">
+                  <td className="whitespace-nowrap px-5 py-4 font-semibold text-[#292923]">
                     {formatCurrency(order.totalAmount)}
                   </td>
 
                   <td className="whitespace-nowrap px-5 py-4">
                     <span
-                      className={`rounded-full px-2.5 py-1 text-xs font-medium ${getStatusClasses(order.status)}`}
+                      className={`rounded-full px-2.5 py-1 text-xs font-medium ${getStatusClasses(
+                        order.status,
+                      )}`}
                     >
                       {order.status}
                     </span>
