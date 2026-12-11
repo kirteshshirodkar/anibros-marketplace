@@ -1,17 +1,8 @@
-
 import prisma from "@/lib/prisma";
 import type { ProductQuery } from "@/lib/validations/product.schema";
 
 export async function getProducts(query: ProductQuery) {
-  const {
-    search,
-    category,
-    minPrice,
-    maxPrice,
-    sort,
-    page,
-    limit,
-  } = query;
+  const { search, category, minPrice, maxPrice, sort, page, limit } = query;
 
   const where = {
     status: "ACTIVE" as const,
@@ -107,6 +98,7 @@ export async function getProducts(query: ProductQuery) {
           select: {
             url: true,
             alt: true,
+            position: true,
           },
         },
       },
@@ -131,7 +123,6 @@ export async function getProducts(query: ProductQuery) {
     },
   };
 }
-
 
 export async function getProductBySlug(slug: string) {
   const product = await prisma.product.findFirst({
