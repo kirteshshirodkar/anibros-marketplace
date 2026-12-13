@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { askProductQuestion } from "@/services/ai.service";
 import { AIProviderError } from "@/lib/ai/ai-fallback";
+import { enforceAIRateLimit } from "@/lib/ai/rate-limit";
 
 const chatSchema = z.object({
   question: z
@@ -30,14 +31,29 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Check rate limit before invoking AI.
+    const rateLimit = await enforceAIRateLimit(
+      request,
+      "chat",
+    );
+
+    if (!rateLimit.success) {
+      return rateLimit.response;
+    }
+
     const result = await askProductQuestion({
       question: validation.data.question,
     });
 
-    return NextResponse.json({
-      success: true,
-      data: result,
-    });
+    return NextResponse.json(
+      {
+        success: true,
+        data: result,
+      },
+      {
+        headers: rateLimit.headers,
+      },
+    );
   } catch (error) {
     if (error instanceof AIProviderError) {
       return NextResponse.json(

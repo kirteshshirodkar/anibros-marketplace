@@ -8,12 +8,11 @@ import {
 } from "@/services/ai-comparison.service";
 
 import { AIProviderError } from "@/lib/ai/ai-fallback";
+import { enforceAIRateLimit } from "@/lib/ai/rate-limit";
 
 const compareSchema = z.object({
   slugs: z
-    .array(
-      z.string().trim().min(1).max(200),
-    )
+    .array(z.string().trim().min(1).max(200))
     .min(2, "Select at least 2 products.")
     .max(4, "You can compare a maximum of 4 products.")
     .refine(
@@ -45,12 +44,27 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Check rate limit before invoking AI.
+    const rateLimit = await enforceAIRateLimit(
+      request,
+      "compare",
+    );
+
+    if (!rateLimit.success) {
+      return rateLimit.response;
+    }
+
     const result = await compareProducts(validation.data);
 
-    return NextResponse.json({
-      success: true,
-      data: result,
-    });
+    return NextResponse.json(
+      {
+        success: true,
+        data: result,
+      },
+      {
+        headers: rateLimit.headers,
+      },
+    );
   } catch (error) {
     if (error instanceof ProductComparisonNotFoundError) {
       return NextResponse.json(
